@@ -49,6 +49,11 @@ describe('isolamento por empresa no banco', () => {
          SELECT company_id, id, now(), 0, 0, 5, false FROM e`,
         [guard.id],
       );
+      await t.owner.query(
+        `INSERT INTO checkpoint_codes (company_id, round_id, checkpoint_id, code, issued_at)
+         SELECT company_id, id, gen_random_uuid(), id::text, now() FROM rounds WHERE guard_id = $1`,
+        [guard.id],
+      );
     }
     const { rows } = await t.owner.query('SELECT id, name FROM companies ORDER BY name');
     return { alfa: rows[0].id as string, beta: rows[1].id as string };
@@ -62,6 +67,7 @@ describe('isolamento por empresa no banco', () => {
     'rounds',
     'executions',
     'track_points',
+    'checkpoint_codes',
     'audit_entries',
   ])('sem empresa definida, %s parece vazia; com empresa, mostra só a dela', async (table) => {
     const { alfa } = await twoCompanies();

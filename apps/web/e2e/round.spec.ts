@@ -6,6 +6,8 @@ import {
   type Page,
   test,
 } from '@playwright/test';
+import jsQR from 'jsqr';
+import { PNG } from 'pngjs';
 
 const PASSWORD = 'uma frase longa de teste';
 const API = 'http://localhost:3398';
@@ -47,6 +49,13 @@ async function createPasswordAndSignIn(page: Page, link: string, email: string) 
   await page.getByLabel(/^Senha/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
+}
+
+/** Lê o código a partir da imagem na tela, como faria a câmera do celular. */
+async function readQrCode(page: Page, label: string): Promise<string> {
+  const image = await page.getByRole('img', { name: label }).screenshot();
+  const { data, width, height } = PNG.sync.read(image);
+  return jsQR(new Uint8ClampedArray(data), width, height)?.data ?? '';
 }
 
 /** Nenhum teste busca imagens no servidor público de mapas. Erros no console reprovam o teste. */
@@ -136,10 +145,26 @@ test('do cadastro da empresa ao relatório da ronda', async ({ page, browser, re
         .fill(name);
     }
     await page.getByRole('button', { name: 'Criar ronda' }).click();
-    await expect(page.getByRole('link', { name: 'Ronda do galpão' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ronda do galpão', exact: true })).toBeVisible();
   });
 
-  await test.step('o vigilante faz a ronda pelo celular e passa por dois pontos', async () => {
+  let yardCode = '';
+  await test.step('gera e imprime o QR code dos pontos', async () => {
+    await page.getByRole('link', { name: 'QR codes de Ronda do galpão' }).click();
+    await page.getByRole('button', { name: 'Gerar QR code de Pátio' }).click();
+    await expect(page.getByRole('img', { name: 'QR code de Pátio' })).toBeVisible();
+    await page.getByRole('button', { name: 'Gerar os que faltam' }).click();
+    await expect(page.getByRole('img', { name: /^QR code de/ })).toHaveCount(3);
+
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByRole('button', { name: 'Imprimir' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Relatórios' })).toBeHidden();
+    yardCode = await readQrCode(page, 'QR code de Pátio');
+    expect(yardCode).toMatch(/^oberon:/);
+    await page.emulateMedia({ media: 'screen' });
+  });
+
+  await test.step('o vigilante faz a ronda pelo celular, passa por dois pontos e lê o QR code do terceiro', async () => {
     const post = async <T>(method: 'POST' | 'PUT', path: string, token: string, data: object) => {
       const response = await request.fetch(API + path, {
         method,
@@ -176,10 +201,15 @@ test('do cadastro da empresa ao relatório da ronda', async ({ page, browser, re
     }));
     await post('POST', `${execution}/points`, accessToken, { points });
 
+    await post('POST', `${execution}/manual-visits`, accessToken, {
+      code: yardCode,
+      visitedAt: new Date().toISOString(),
+    });
+
     await page.getByRole('link', { name: 'Hoje' }).click();
     await page.reload();
     await expect(page.getByText('Em andamento')).toBeVisible();
-    await expect(page.getByText('Bruno Lima, 2 de 3 pontos visitados')).toBeVisible();
+    await expect(page.getByText('Bruno Lima, 3 de 3 pontos visitados')).toBeVisible();
 
     await post('POST', `${execution}/finish`, accessToken, {
       finishedAt: new Date().toISOString(),
@@ -190,11 +220,12 @@ test('do cadastro da empresa ao relatório da ronda', async ({ page, browser, re
     await page.getByRole('link', { name: 'Relatórios' }).click();
     await page.getByLabel('Ronda', { exact: true }).click();
     await page.getByRole('option', { name: 'Ronda do galpão' }).click();
-    const row = page.getByRole('row').filter({ hasText: '2 de 3' });
+    const row = page.getByRole('row').filter({ hasText: '3 de 3 (1 manual)' });
     await expect(row.getByText('Encerrada')).toBeVisible();
     await row.getByRole('link').click();
     await expect(page.getByText('Pátio')).toBeVisible();
-    await expect(page.getByText('Não visitado')).toHaveCount(1);
+    await expect(page.getByText(/^Registro manual às/)).toHaveCount(1);
+    await expect(page.locator('.map-pin--manual')).toHaveCount(1);
     await expect(page.locator('.map-pin--visited')).toHaveCount(2);
     await expect(page.locator('path[stroke="#f28c00"]')).toHaveCount(1);
   });

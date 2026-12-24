@@ -13,6 +13,8 @@ import {
 import {
   type AgendaDto,
   agendaSchema,
+  type CheckpointCodeDto,
+  type CheckpointCodeListDto,
   createRoundSchema,
   listRoundsSchema,
   type RoundDto,
@@ -24,6 +26,7 @@ import type { User } from '../../../identity/domain/user.js';
 import { Actor } from '../../../identity/infrastructure/http/auth.guard.js';
 import { ZodPipe } from '../../../shared/infrastructure/http/zod-pipe.js';
 import type { Rounds } from '../../application/rounds.js';
+import type { CheckpointCode } from '../../application/ports.js';
 import { ROUNDS } from '../tokens.js';
 import { presentRound } from './present-round.js';
 
@@ -75,6 +78,23 @@ export class RoundsController {
     await this.rounds.cancel.execute(actor, id);
   }
 
+  @Get('rounds/:id/qr-codes')
+  async codes(
+    @Actor() actor: User,
+    @Param('id', idPipe) id: string,
+  ): Promise<CheckpointCodeListDto> {
+    return { codes: (await this.rounds.listCodes.execute(actor, id)).map(presentCode) };
+  }
+
+  @Post('rounds/:id/checkpoints/:checkpointId/qr-code')
+  async issueCode(
+    @Actor() actor: User,
+    @Param('id', idPipe) id: string,
+    @Param('checkpointId', idPipe) checkpointId: string,
+  ): Promise<CheckpointCodeDto> {
+    return presentCode(await this.rounds.issueCode.execute(actor, id, checkpointId));
+  }
+
   @Get('agenda')
   async agenda(
     @Actor() actor: User,
@@ -94,3 +114,9 @@ export class RoundsController {
     };
   }
 }
+
+const presentCode = ({ checkpointId, code, issuedAt }: CheckpointCode): CheckpointCodeDto => ({
+  checkpointId,
+  code,
+  issuedAt: issuedAt.toISOString(),
+});

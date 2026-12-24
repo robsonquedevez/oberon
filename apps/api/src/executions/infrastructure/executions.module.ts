@@ -6,10 +6,12 @@ import { createExecutions } from '../application/executions.js';
 import { ExecutionsController } from './http/executions.controller.js';
 import { executionRepositories } from './postgres-executions.js';
 import { EXECUTIONS } from './tokens.js';
+import { TrackRetention } from './track-retention.js';
 
 @Module({
   controllers: [ExecutionsController],
   providers: [
+    TrackRetention,
     {
       provide: EXECUTIONS,
       inject: [Database],

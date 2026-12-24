@@ -15,12 +15,12 @@ export interface Pin extends Position {
   key: string;
   name: string;
   radiusMeters: number;
-  tone?: 'visited' | 'missed';
+  tone?: 'visited' | 'manual' | 'missed';
 }
 
 const TILES = import.meta.env.VITE_TILE_URL ?? DEFAULT_TILE_URL;
 const BRAZIL: L.LatLngTuple = [-14.2, -51.9];
-const colors = { visited: '#1b7a43', missed: '#b3261e', plain: '#2446c0' };
+const colors = { visited: '#1b7a43', manual: '#a85b00', missed: '#b3261e', plain: '#2446c0' };
 
 export function RoundMap({
   pins,

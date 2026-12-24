@@ -104,10 +104,14 @@ export class Round {
     return this.props.createdAt;
   }
 
-  edit(changes: RoundChanges, now: Date, nextId: () => string): Round {
+  assertActive(): void {
     if (this.status === 'cancelled') {
       throw new DomainError('conflict', 'ROUND_CANCELLED', 'Esta ronda foi cancelada.');
     }
+  }
+
+  edit(changes: RoundChanges, now: Date, nextId: () => string): Round {
+    this.assertActive();
     if (changes.schedule) assertStartsLater(changes.schedule, now);
     return new Round({
       ...this.props,

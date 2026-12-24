@@ -21,6 +21,7 @@ import { theme } from './theme.js';
 
 // O mapa é a parte mais pesada do app: só baixa quando a página precisa dele.
 const RoundEditorPage = lazy(() => import('./features/rounds/round-editor-page.js'));
+const QrCodesPage = lazy(() => import('./features/rounds/qr-codes-page.js'));
 const ExecutionPage = lazy(() => import('./features/reports/execution-page.js'));
 
 function createQueryClient() {
@@ -66,6 +67,7 @@ function AppRoutes() {
             <Route path="/rondas" element={<RoundsPage />} />
             <Route path="/rondas/nova" element={<RoundEditorPage />} />
             <Route path="/rondas/:id" element={<RoundEditorPage />} />
+            <Route path="/rondas/:id/qr-codes" element={<QrCodesPage />} />
             <Route path="/relatorios" element={<ReportsPage />} />
             <Route path="/usuarios" element={<UsersPage />} />
           </Route>

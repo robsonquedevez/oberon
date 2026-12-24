@@ -1,5 +1,8 @@
 import { and, asc, eq, gt, gte, lte } from 'drizzle-orm';
-import { roundRepository } from '../../rounds/infrastructure/postgres-rounds.js';
+import {
+  checkpointCodeRepository,
+  roundRepository,
+} from '../../rounds/infrastructure/postgres-rounds.js';
 import type { Transaction } from '../../shared/infrastructure/database.js';
 import { executions, trackPoints } from '../../shared/infrastructure/schema.js';
 import type {
@@ -14,6 +17,7 @@ export function executionRepositories(tx: Transaction, companyId: string): Execu
     executions: executionRepository(tx, companyId),
     tracks: trackRepository(tx, companyId),
     rounds: roundRepository(tx, companyId),
+    codes: checkpointCodeRepository(tx, companyId),
   };
 }
 
@@ -113,6 +117,8 @@ function toExecution(row: typeof executions.$inferSelect): Execution {
     checkpoints: row.checkpoints.map((c) => ({
       ...c,
       visitedAt: c.visitedAt ? new Date(c.visitedAt) : null,
+      // Visitas gravadas antes de existir o QR code vieram todas do GPS.
+      visitMethod: c.visitMethod ?? (c.visitedAt ? 'gps' : null),
     })),
   });
 }

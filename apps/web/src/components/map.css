@@ -13,6 +13,9 @@
 .map-pin--visited {
   background: #1b7a43;
 }
+.map-pin--manual {
+  background: #a85b00;
+}
 .map-pin--missed {
   background: #b3261e;
 }

@@ -3,7 +3,8 @@ import type { AuditLog, TenantStore } from '../../shared/application/ports.js';
 import type { LocalDate } from '../domain/calendar.js';
 import type { Round, RoundStatus } from '../domain/round.js';
 
-export type RoundAuditAction = 'round.created' | 'round.updated' | 'round.cancelled';
+export type RoundAuditAction =
+  'round.created' | 'round.updated' | 'round.cancelled' | 'checkpoint_code.issued';
 export type RoundAuditor = Auditor<RoundAuditAction>;
 
 export interface RoundRepository {
@@ -33,8 +34,29 @@ export interface GuardDirectory {
   lockAssignable(userId: string): Promise<boolean>;
 }
 
+export interface CheckpointCode {
+  checkpointId: string;
+  /** Conteúdo do QR code. */
+  code: string;
+  issuedAt: Date;
+}
+
+/** Gera códigos impossíveis de adivinhar. */
+export interface CodeGenerator {
+  next(): string;
+}
+
+export interface CheckpointCodeRepository {
+  /** Substitui o código anterior do ponto. */
+  save(roundId: string, code: CheckpointCode): Promise<void>;
+  ofRound(roundId: string): Promise<CheckpointCode[]>;
+  /** Encontra o ponto, em qualquer ronda da empresa. */
+  findCheckpoint(code: string): Promise<string | null>;
+}
+
 export interface RoundRepositories {
   rounds: RoundRepository;
+  codes: CheckpointCodeRepository;
   guards: GuardDirectory;
   audit: AuditLog;
 }

@@ -5,6 +5,7 @@ import { systemClock, uuidGenerator } from '../../shared/infrastructure/system.j
 import { createRounds } from '../application/rounds.js';
 import { RoundsController } from './http/rounds.controller.js';
 import { roundRepositories } from './postgres-rounds.js';
+import { qrCodeGenerator } from './qr-code-generator.js';
 import { ROUNDS } from './tokens.js';
 
 @Module({
@@ -18,6 +19,7 @@ import { ROUNDS } from './tokens.js';
           store: new PostgresTenantStore(database, roundRepositories),
           clock: systemClock,
           ids: uuidGenerator,
+          codes: qrCodeGenerator,
         }),
     },
   ],

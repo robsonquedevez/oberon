@@ -1,10 +1,10 @@
-import type { ExecutionDto, TrackDto } from '@oberon/contracts';
+import { type ExecutionDto, TRACK_RETENTION_DAYS, type TrackDto } from '@oberon/contracts';
 import { Alert, Box, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { CircleMarker, Polyline, Tooltip } from 'react-leaflet';
 import { useParams } from 'react-router';
 import { useApi } from '../../auth/session-context.js';
-import { RoundMap } from '../../components/map.js';
+import { type Pin, RoundMap } from '../../components/map.js';
 import { Page, QueryView } from '../../components/page.js';
 import { StatusChip } from '../../components/status-chip.js';
 import { formatDate, formatDuration, formatTime } from '../../lib/format.js';
@@ -61,11 +61,7 @@ function Execution({ execution, points }: TrackDto) {
             pins={execution.checkpoints.map((c) => ({
               ...c,
               key: c.id,
-              ...(c.visitedAt
-                ? { tone: 'visited' as const }
-                : execution.status === 'in_progress'
-                  ? {}
-                  : { tone: 'missed' as const }),
+              ...toneOf(c, execution.status),
             }))}
           >
             <Polyline positions={line} pathOptions={{ color: '#f28c00', weight: 4 }} />
@@ -78,11 +74,7 @@ function Execution({ execution, points }: TrackDto) {
                 <ListItem key={checkpoint.id}>
                   <ListItemText
                     primary={`${index + 1}. ${checkpoint.name}`}
-                    secondary={
-                      checkpoint.visitedAt
-                        ? `Visitado às ${time(checkpoint.visitedAt)}`
-                        : 'Não visitado'
-                    }
+                    secondary={visitText(checkpoint, execution.timeZone)}
                   />
                 </ListItem>
               ))}
@@ -90,12 +82,33 @@ function Execution({ execution, points }: TrackDto) {
           </Paper>
         </Box>
         {points.length === 0 && (
-          <Alert severity="info">Nenhuma localização recebida para esta ronda.</Alert>
+          <Alert severity="info">
+            {isExpired(execution)
+              ? `O trajeto é apagado depois de ${TRACK_RETENTION_DAYS} dias. As visitas aos pontos continuam registradas.`
+              : 'Nenhuma localização recebida para esta ronda.'}
+          </Alert>
         )}
       </Stack>
     </Page>
   );
 }
+
+type Visit = ExecutionDto['checkpoints'][number];
+
+function toneOf(visit: Visit, status: ExecutionDto['status']): Pick<Pin, 'tone'> {
+  if (visit.visitMethod === 'manual') return { tone: 'manual' };
+  if (visit.visitedAt) return { tone: 'visited' };
+  return status === 'in_progress' ? {} : { tone: 'missed' };
+}
+
+function visitText({ visitedAt, visitMethod }: Visit, timeZone: string): string {
+  if (!visitedAt) return 'Não visitado';
+  const at = formatTime(visitedAt, timeZone);
+  return visitMethod === 'manual' ? `Registro manual às ${at}, pelo QR code` : `Visitado às ${at}`;
+}
+
+const isExpired = ({ startedAt }: ExecutionDto) =>
+  Date.now() - Date.parse(startedAt) > TRACK_RETENTION_DAYS * 86_400_000;
 
 function summaryOf(execution: ExecutionDto): string {
   const time = (instant: string) => formatTime(instant, execution.timeZone);

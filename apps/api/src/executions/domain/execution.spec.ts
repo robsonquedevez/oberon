@@ -142,6 +142,55 @@ describe('registrar trajeto', () => {
   });
 });
 
+describe('confirmar o ponto pelo QR code', () => {
+  const [gateId, yardId] = round.checkpoints.map((c) => c.id) as [string, string];
+  const visits = (e: Execution) => e.checkpoints.map((c) => [c.visitMethod, c.visitedAt]);
+
+  it('registra a visita como manual e conta na cobertura', () => {
+    const e = start().confirmByCode(yardId, after(5), after(5));
+    expect(visits(e)).toEqual([
+      [null, null],
+      ['manual', after(5)],
+    ]);
+    expect(e).toMatchObject({ visitedCount: 1, manualCount: 1, coveragePercent: 50 });
+  });
+
+  it('vale o GPS quando os dois confirmam, em qualquer ordem de chegada', () => {
+    const codeFirst = start()
+      .confirmByCode(gateId, after(5), after(5))
+      .record([point(8)], after(9)).execution;
+    const gpsFirst = start()
+      .record([point(8)], after(9))
+      .execution.confirmByCode(gateId, after(5), after(9));
+    for (const e of [codeFirst, gpsFirst]) {
+      expect(visits(e)[0]).toEqual(['gps', after(8)]);
+      expect(e.manualCount).toBe(0);
+    }
+  });
+
+  it('ler de novo mantém a leitura mais antiga', () => {
+    const e = start().confirmByCode(gateId, after(9), after(9));
+    expect(visits(e.confirmByCode(gateId, after(5), after(9)))[0]).toEqual(['manual', after(5)]);
+    expect(visits(e.confirmByCode(gateId, after(12), after(12)))[0]).toEqual(['manual', after(9)]);
+  });
+
+  it('aceita a leitura enviada depois, mas não a feita fora da ronda', () => {
+    const finished = start().finish(after(50), after(50));
+    expect(finished.confirmByCode(gateId, after(49), after(600)).visitedCount).toBe(1);
+    for (const minutes of [-1, 51]) {
+      expect(() => finished.confirmByCode(gateId, after(minutes), after(600))).toThrow(
+        code('OUTSIDE_EXECUTION'),
+      );
+    }
+  });
+
+  it('recusa ponto que não é desta ronda', () => {
+    expect(() => start().confirmByCode('outro', after(1), after(1))).toThrow(
+      code('UNKNOWN_QR_CODE'),
+    );
+  });
+});
+
 describe('encerrar', () => {
   it('calcula duração e cobertura', () => {
     const e = start()

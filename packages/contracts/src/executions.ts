@@ -32,6 +32,17 @@ export const recordTrackSchema = z.strictObject({
 });
 export type RecordTrackInput = z.input<typeof recordTrackSchema>;
 
+/** Confirmação de um ponto pela leitura do QR code, quando o GPS não resolve. */
+export const manualVisitSchema = z.strictObject({
+  /** O texto lido, sem alterar. */
+  code: z.string().min(1).max(100),
+  visitedAt: instant,
+});
+export type ManualVisitInput = z.input<typeof manualVisitSchema>;
+
+/** Depois desse prazo, os pontos de GPS são apagados. Execuções e relatórios continuam. */
+export const TRACK_RETENTION_DAYS = 90;
+
 export const finishExecutionSchema = z.strictObject({ finishedAt: instant });
 export type FinishExecutionInput = z.input<typeof finishExecutionSchema>;
 
@@ -67,8 +78,14 @@ export interface ExecutionDto {
   receivedAt: string;
   durationSeconds: number | null;
   visitedCount: number;
+  /** Dos visitados, quantos foram confirmados só pelo QR code. */
+  manualCount: number;
   coveragePercent: number;
-  checkpoints: (CheckpointDto & { visitedAt: string | null })[];
+  checkpoints: (CheckpointDto & {
+    visitedAt: string | null;
+    /** `manual`: pelo QR code. Se o GPS também confirmar, vale `gps`. */
+    visitMethod: 'gps' | 'manual' | null;
+  })[];
 }
 
 export interface ExecutionPageDto {

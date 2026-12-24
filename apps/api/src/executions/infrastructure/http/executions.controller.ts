@@ -4,6 +4,7 @@ import {
   type ExecutionPageDto,
   finishExecutionSchema,
   listExecutionsSchema,
+  manualVisitSchema,
   recordTrackSchema,
   type RoundReportDto,
   roundReportSchema,
@@ -44,6 +45,16 @@ export class ExecutionsController {
   ): Promise<TrackResultDto> {
     const result = await this.executions.record.execute(actor, id, body.points);
     return { ...result, execution: present(result.execution) };
+  }
+
+  @Post('executions/:id/manual-visits')
+  @HttpCode(200)
+  async confirmByCode(
+    @Actor() actor: User,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(manualVisitSchema)) body: z.output<typeof manualVisitSchema>,
+  ): Promise<ExecutionDto> {
+    return present(await this.executions.confirmByCode.execute(actor, id, body));
   }
 
   @Post('executions/:id/finish')
@@ -116,6 +127,7 @@ function present(e: Execution): ExecutionDto {
     receivedAt: e.receivedAt.toISOString(),
     durationSeconds: e.durationSeconds,
     visitedCount: e.visitedCount,
+    manualCount: e.manualCount,
     coveragePercent: e.coveragePercent,
     checkpoints: e.checkpoints.map((c) => ({
       ...c,

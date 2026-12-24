@@ -60,6 +60,27 @@ export class RecordTrack {
   }
 }
 
+export class ConfirmByCode {
+  constructor(
+    private readonly store: ExecutionStore,
+    private readonly clock: Clock,
+  ) {}
+
+  execute(
+    actor: User,
+    executionId: string,
+    input: { code: string; visitedAt: Date },
+  ): Promise<Execution> {
+    return this.store.run(actor.companyId, async (repositories) => {
+      const current = await lockOwn(repositories, actor, executionId);
+      const checkpointId = await repositories.codes.findCheckpoint(input.code);
+      const confirmed = current.confirmByCode(checkpointId, input.visitedAt, this.clock.now());
+      if (confirmed !== current) await repositories.executions.update(confirmed);
+      return confirmed;
+    });
+  }
+}
+
 export class FinishExecution {
   constructor(
     private readonly store: ExecutionStore,

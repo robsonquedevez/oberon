@@ -4,6 +4,7 @@ import pg from 'pg';
 import { expect, inject, vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { RecordingNotifier } from '../../src/identity/application/testing/in-memory.js';
+import { TrackRetention } from '../../src/executions/infrastructure/track-retention.js';
 import { NOTIFIER } from '../../src/identity/infrastructure/identity.module.js';
 import { configureApp, createAdapter } from '../../src/shared/infrastructure/http/configure-app.js';
 import type { Config } from '../../src/shared/infrastructure/config.js';
@@ -123,6 +124,7 @@ export async function startApp(overrides: Partial<Config> = {}) {
 
   return {
     app,
+    purgeTracks: () => app.get(TrackRetention).purge(),
     owner,
     notifier,
     request,

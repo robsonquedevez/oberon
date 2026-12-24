@@ -1,16 +1,56 @@
 import { and, asc, eq, gt, gte, isNull, lte, or } from 'drizzle-orm';
 import type { Transaction } from '../../shared/infrastructure/database.js';
 import { auditLog } from '../../shared/infrastructure/postgres-tenant-store.js';
-import { rounds, users } from '../../shared/infrastructure/schema.js';
-import type { GuardDirectory, RoundRepositories, RoundRepository } from '../application/ports.js';
+import { checkpointCodes, rounds, users } from '../../shared/infrastructure/schema.js';
+import type {
+  CheckpointCodeRepository,
+  GuardDirectory,
+  RoundRepositories,
+  RoundRepository,
+} from '../application/ports.js';
 import { Round } from '../domain/round.js';
 import { Schedule } from '../domain/schedule.js';
 
 export function roundRepositories(tx: Transaction, companyId: string): RoundRepositories {
   return {
     rounds: roundRepository(tx, companyId),
+    codes: checkpointCodeRepository(tx, companyId),
     guards: guardDirectory(tx, companyId),
     audit: auditLog(tx, companyId),
+  };
+}
+
+export function checkpointCodeRepository(
+  tx: Transaction,
+  companyId: string,
+): CheckpointCodeRepository {
+  return {
+    async save(roundId, { checkpointId, code, issuedAt }) {
+      await tx
+        .insert(checkpointCodes)
+        .values({ companyId, roundId, checkpointId, code, issuedAt })
+        .onConflictDoUpdate({
+          target: [checkpointCodes.companyId, checkpointCodes.checkpointId],
+          set: { code, issuedAt },
+        });
+    },
+    ofRound(roundId) {
+      return tx
+        .select({
+          checkpointId: checkpointCodes.checkpointId,
+          code: checkpointCodes.code,
+          issuedAt: checkpointCodes.issuedAt,
+        })
+        .from(checkpointCodes)
+        .where(and(eq(checkpointCodes.companyId, companyId), eq(checkpointCodes.roundId, roundId)));
+    },
+    async findCheckpoint(code) {
+      const [row] = await tx
+        .select({ checkpointId: checkpointCodes.checkpointId })
+        .from(checkpointCodes)
+        .where(and(eq(checkpointCodes.companyId, companyId), eq(checkpointCodes.code, code)));
+      return row?.checkpointId ?? null;
+    },
   };
 }
 

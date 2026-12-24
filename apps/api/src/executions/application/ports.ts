@@ -1,5 +1,5 @@
 import type { LocalDate } from '../../rounds/domain/calendar.js';
-import type { RoundRepository } from '../../rounds/application/ports.js';
+import type { CheckpointCodeRepository, RoundRepository } from '../../rounds/application/ports.js';
 import type { TenantStore } from '../../shared/application/ports.js';
 import type { Execution, TrackPoint } from '../domain/execution.js';
 
@@ -30,6 +30,7 @@ export interface ExecutionRepositories {
   executions: ExecutionRepository;
   tracks: TrackRepository;
   rounds: Pick<RoundRepository, 'findById'>;
+  codes: Pick<CheckpointCodeRepository, 'findCheckpoint'>;
 }
 
 export type ExecutionStore = TenantStore<ExecutionRepositories>;

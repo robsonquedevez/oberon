@@ -2,6 +2,9 @@ import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/ma
 import type { ReactNode } from 'react';
 import { errorMessage } from '../api/error-message.js';
 
+/** Para o que só faz sentido na tela. */
+export const hiddenOnPaper = { '@media print': { display: 'none' } };
+
 export function Page({
   title,
   action,

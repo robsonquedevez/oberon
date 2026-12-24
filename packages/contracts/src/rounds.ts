@@ -86,3 +86,15 @@ export interface AgendaItemDto {
 export interface AgendaDto {
   items: AgendaItemDto[];
 }
+
+export interface CheckpointCodeDto {
+  checkpointId: string;
+  /** Conteúdo do QR code, para mostrar e imprimir como está. */
+  code: string;
+  issuedAt: string;
+}
+
+export interface CheckpointCodeListDto {
+  /** Só os pontos que já têm código. */
+  codes: CheckpointCodeDto[];
+}

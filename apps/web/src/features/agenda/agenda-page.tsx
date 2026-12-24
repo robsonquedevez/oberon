@@ -45,22 +45,14 @@ export function AgendaPage() {
   );
 }
 
-/** O dia de hoje e as rondas que começaram ontem e atravessam a meia-noite. */
+/** A agenda do dia já traz a ronda que começou ontem e atravessa a meia-noite. */
 async function loadToday(api: ApiClient): Promise<AgendaRow[]> {
   const today = localToday();
-  const yesterday = addDays(today, -1);
-  const agendaOf = (date: string) => api.get<AgendaDto>(withQuery('/v1/agenda', { date }));
-  const [before, current, executions] = await Promise.all([
-    agendaOf(yesterday),
-    agendaOf(today),
-    allExecutions(api, { from: yesterday, to: today }),
+  const [{ items }, executions] = await Promise.all([
+    api.get<AgendaDto>(withQuery('/v1/agenda', { date: today })),
+    allExecutions(api, { from: addDays(today, -1), to: today }),
   ]);
-  const now = new Date();
-  const items = [
-    ...before.items.filter((item) => new Date(item.endsAt) > now),
-    ...current.items,
-  ].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  return agendaRows(items, executions, now);
+  return agendaRows(items, executions, new Date());
 }
 
 function Row({

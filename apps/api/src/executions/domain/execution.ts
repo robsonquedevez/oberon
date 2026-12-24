@@ -19,8 +19,12 @@ export interface TrackPoint extends Position {
   mocked: boolean;
 }
 
+/** `manual`: o vigilante leu o QR code do ponto. */
+export type VisitMethod = 'gps' | 'manual';
+
 export interface CheckpointVisit extends Checkpoint {
   visitedAt: Date | null;
+  visitMethod: VisitMethod | null;
 }
 
 export type ExecutionStatus = 'in_progress' | 'finished' | 'unfinished';
@@ -83,7 +87,7 @@ export class Execution {
       timeZone: round.schedule.timeZone,
       plannedStart: occurrence.startsAt,
       plannedEnd: occurrence.endsAt,
-      checkpoints: round.checkpoints.map((c) => ({ ...c, visitedAt: null })),
+      checkpoints: round.checkpoints.map((c) => ({ ...c, visitedAt: null, visitMethod: null })),
       startedAt,
       finishedAt: null,
       receivedAt: now,
@@ -138,6 +142,10 @@ export class Execution {
     return this.checkpoints.filter((c) => c.visitedAt !== null).length;
   }
 
+  get manualCount(): number {
+    return this.checkpoints.filter((c) => c.visitMethod === 'manual').length;
+  }
+
   get coveragePercent(): number {
     return Math.floor((this.visitedCount / this.checkpoints.length) * 100);
   }
@@ -160,28 +168,48 @@ export class Execution {
     points: readonly TrackPoint[],
     now: Date,
   ): { execution: Execution; accepted: TrackPoint[] } {
-    const from = this.startedAt.getTime();
-    const until = Math.min(
-      this.finishedAt?.getTime() ?? this.collectionLimit,
-      now.getTime() + CLOCK_TOLERANCE,
-    );
-    const accepted = points.filter((p) => {
-      const time = p.recordedAt.getTime();
-      return time >= from && time <= until && isPosition(p);
-    });
+    const accepted = points.filter((p) => this.wasOngoing(p.recordedAt, now) && isPosition(p));
     const reliable = accepted.filter((p) => !p.mocked && p.accuracyMeters <= MAX_ACCURACY_METERS);
 
     const checkpoints = this.checkpoints.map((checkpoint) => {
-      let { visitedAt } = checkpoint;
+      // O GPS prova mais do que a leitura do código, então substitui uma confirmação manual.
+      let visitedAt = checkpoint.visitMethod === 'gps' ? checkpoint.visitedAt : null;
       for (const p of reliable) {
         const isEarlier = visitedAt === null || p.recordedAt < visitedAt;
         if (isEarlier && distanceInMeters(p, checkpoint) <= checkpoint.radiusMeters) {
           visitedAt = p.recordedAt;
         }
       }
-      return { ...checkpoint, visitedAt };
+      return visitedAt ? { ...checkpoint, visitedAt, visitMethod: 'gps' as const } : checkpoint;
     });
     return { execution: new Execution({ ...this.props, checkpoints }), accepted };
+  }
+
+  /** Confirma um ponto pela leitura do QR code. Aceita leituras feitas sem internet. */
+  confirmByCode(checkpointId: string | null, visitedAt: Date, now: Date): Execution {
+    const checkpoint = this.checkpoints.find((c) => c.id === checkpointId);
+    if (!checkpoint) {
+      throw new DomainError(
+        'invalid',
+        'UNKNOWN_QR_CODE',
+        'Este QR code não vale para esta ronda. Se ele foi trocado, leia o novo.',
+      );
+    }
+    if (!this.wasOngoing(visitedAt, now)) {
+      throw new DomainError(
+        'invalid',
+        'OUTSIDE_EXECUTION',
+        'A leitura precisa ser feita entre o início e o fim da ronda.',
+      );
+    }
+    const isBetterKnown =
+      checkpoint.visitMethod === 'gps' ||
+      (checkpoint.visitedAt !== null && checkpoint.visitedAt <= visitedAt);
+    if (isBetterKnown) return this;
+
+    const visit = { ...checkpoint, visitedAt, visitMethod: 'manual' as const };
+    const checkpoints = this.checkpoints.map((c) => (c === checkpoint ? visit : c));
+    return new Execution({ ...this.props, checkpoints });
   }
 
   finish(finishedAt: Date, now: Date): Execution {
@@ -191,6 +219,14 @@ export class Execution {
       throw new DomainError('invalid', 'INVALID_FINISH', 'O fim não pode ser antes do início.');
     }
     return new Execution({ ...this.props, finishedAt });
+  }
+
+  private wasOngoing(instant: Date, now: Date): boolean {
+    const until = Math.min(
+      this.finishedAt?.getTime() ?? this.collectionLimit,
+      now.getTime() + CLOCK_TOLERANCE,
+    );
+    return instant >= this.startedAt && instant.getTime() <= until;
   }
 
   private get collectionLimit(): number {

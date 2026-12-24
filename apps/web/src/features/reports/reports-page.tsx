@@ -1,4 +1,4 @@
-import type { RoundReportDto } from '@oberon/contracts';
+import type { ExecutionDto, RoundReportDto } from '@oberon/contracts';
 import {
   Box,
   Link,
@@ -103,6 +103,12 @@ function DateField(props: { label: string; value: string; onChange: (value: stri
   );
 }
 
+function visitedText({ visitedCount, manualCount, checkpoints }: ExecutionDto): string {
+  const visited = `${visitedCount} de ${checkpoints.length}`;
+  if (manualCount === 0) return visited;
+  return `${visited} (${manualCount} ${manualCount === 1 ? 'manual' : 'manuais'})`;
+}
+
 function Report({ report: { round, summary, occurrences } }: { report: RoundReportDto }) {
   const time = (instant: string) => formatTime(instant, round.schedule.timeZone);
   const figures = [
@@ -167,9 +173,7 @@ function Report({ report: { round, summary, occurrences } }: { report: RoundRepo
                     : '–'}
                 </TableCell>
                 <TableCell>{formatDuration(execution?.durationSeconds ?? null)}</TableCell>
-                <TableCell>
-                  {execution ? `${execution.visitedCount} de ${execution.checkpoints.length}` : '–'}
-                </TableCell>
+                <TableCell>{execution ? visitedText(execution) : '–'}</TableCell>
                 <TableCell>
                   <StatusChip status={status} />
                 </TableCell>

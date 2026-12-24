@@ -169,3 +169,102 @@ describe('execução da ronda', () => {
     expect((await t.request('GET', list, { token: outsider.token })).body.executions).toEqual([]);
   });
 });
+
+describe('confirmação por QR code', () => {
+  async function withCode() {
+    const r = await ongoing();
+    await r.begin();
+    const checkpoint = r.round.checkpoints[1];
+    const issue = async () => {
+      const path = `/v1/rounds/${r.round.id}/checkpoints/${checkpoint.id}/qr-code`;
+      const { status, body } = await t.request('POST', path, { token: r.admin.token });
+      expect(status).toBe(201);
+      return body.code as string;
+    };
+    const scan = (code: string, token = r.beto.token, minutes = 5) =>
+      t.request('POST', `/v1/executions/${r.id}/manual-visits`, {
+        token,
+        body: { code, visitedAt: r.at(minutes) },
+      });
+    return { ...r, issue, scan };
+  }
+
+  it('o vigilante lê o código e a visita aparece como manual no relatório', async () => {
+    const r = await withCode();
+    const code = await r.issue();
+    const scanned = await r.scan(code);
+    expect(scanned.status).toBe(200);
+    expect(scanned.body).toMatchObject({ visitedCount: 1, manualCount: 1 });
+    expect(scanned.body.checkpoints[1]).toMatchObject({
+      visitMethod: 'manual',
+      visitedAt: r.at(5),
+    });
+
+    await r.send([r.point(6)]);
+    const report = await t.request(
+      'GET',
+      `/v1/rounds/${r.round.id}/report?from=${r.day(0)}&to=${r.day(0)}`,
+      { token: r.admin.token },
+    );
+    expect(report.body.occurrences[0].execution).toMatchObject({ visitedCount: 2, manualCount: 1 });
+  });
+
+  it('só vale o código atual, da própria empresa e na própria execução', async () => {
+    const r = await withCode();
+    const old = await r.issue();
+    const current = await r.issue();
+    expect((await r.scan(old)).body.code).toBe('UNKNOWN_QR_CODE');
+
+    const caio = await t.guard(r.admin, 'caio@alfa.com');
+    expect((await r.scan(current, caio.token)).status).toBe(404);
+    expect((await r.scan(current, (await t.company('beta')).token)).status).toBe(404);
+    expect((await r.scan(current)).status).toBe(200);
+  });
+
+  it('o vigilante não recebe os códigos pela API', async () => {
+    const r = await withCode();
+    const code = await r.issue();
+    const codes = `/v1/rounds/${r.round.id}/qr-codes`;
+    expect((await t.request('GET', codes, { token: r.beto.token })).status).toBe(403);
+    expect((await t.request('GET', codes, { token: r.admin.token })).body.codes).toMatchObject([
+      { code },
+    ]);
+    for (const path of [`/v1/rounds/${r.round.id}`, '/v1/agenda', `/v1/executions/${r.id}/track`]) {
+      const { body } = await t.request('GET', path, { token: r.beto.token });
+      expect(JSON.stringify(body)).not.toContain(code);
+    }
+  });
+
+  it('uma leitura e um lote de GPS simultâneos não se apagam', async () => {
+    const r = await withCode();
+    const code = await r.issue();
+    await t.whileLocked('executions', 2, () => Promise.all([r.scan(code), r.send([r.point(1)])]));
+    const { body } = await t.request('GET', `/v1/executions/${r.id}/track`, {
+      token: r.admin.token,
+    });
+    expect(body.execution.visitedCount).toBe(2);
+  });
+});
+
+describe('prazo dos trajetos', () => {
+  it('apaga os pontos de GPS com mais de 90 dias e mantém a execução', async () => {
+    const r = await ongoing();
+    await r.begin();
+    await r.send([r.point(1), r.point(2), r.point(3)]);
+    const age = (minutes: number, days: number) =>
+      t.owner.query(
+        `UPDATE track_points SET recorded_at = now() - make_interval(days => $2) WHERE recorded_at = $1`,
+        [r.at(minutes), days],
+      );
+    await age(1, 91);
+    await age(2, 89);
+
+    expect(await t.purgeTracks()).toBe(1);
+
+    const { body } = await t.request('GET', `/v1/executions/${r.id}/track`, {
+      token: r.admin.token,
+    });
+    expect(body.points).toHaveLength(2);
+    expect(body.execution.visitedCount).toBe(1);
+  });
+});

@@ -132,6 +132,28 @@ interface StoredCheckpoint {
   radiusMeters: number;
 }
 
+/** Conteúdo atual do QR code de cada ponto. */
+export const checkpointCodes = pgTable(
+  'checkpoint_codes',
+  {
+    companyId: uuid('company_id').notNull(),
+    roundId: uuid('round_id').notNull(),
+    checkpointId: uuid('checkpoint_id').notNull(),
+    code: text().notNull(),
+    issuedAt: instant('issued_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'checkpoint_codes_pkey', columns: [t.companyId, t.checkpointId] }),
+    unique('checkpoint_codes_code_key').on(t.code),
+    index('checkpoint_codes_round_idx').on(t.companyId, t.roundId),
+    foreignKey({
+      name: 'checkpoint_codes_round_fk',
+      columns: [t.companyId, t.roundId],
+      foreignColumns: [rounds.companyId, rounds.id],
+    }),
+  ],
+);
+
 export const executions = pgTable(
   'executions',
   {
@@ -170,6 +192,7 @@ export const executions = pgTable(
 
 interface StoredVisit extends StoredCheckpoint {
   visitedAt: string | null;
+  visitMethod?: 'gps' | 'manual' | null;
 }
 
 export const trackPoints = pgTable(
@@ -185,6 +208,8 @@ export const trackPoints = pgTable(
   },
   (t) => [
     primaryKey({ name: 'track_points_pkey', columns: [t.executionId, t.recordedAt] }),
+    // Os pontos chegam quase em ordem, então um índice BRIN, minúsculo, basta para achar os vencidos.
+    index('track_points_recorded_at_idx').using('brin', t.recordedAt),
     foreignKey({
       name: 'track_points_execution_fk',
       columns: [t.companyId, t.executionId],

@@ -25,7 +25,9 @@ function setup() {
   const store = new InMemoryRoundStore();
   store.assignable.set('beto', 'alfa').set('caio', 'alfa').set('zeca', 'beta');
   const clock = new FakeClock();
-  const rounds = createRounds({ store, clock, ids: new SequentialIds() });
+  let issued = 0;
+  const codes = { next: () => `qr-${++issued}` };
+  const rounds = createRounds({ store, clock, ids: new SequentialIds(), codes });
   const supervisor = person('sara', 'supervisor');
   const guard = person('beto', 'guard');
 
@@ -185,5 +187,54 @@ describe('agenda do dia', () => {
       guardId: null,
     });
     expect(agenda.map((i) => i.round.title)).toEqual(['Manhã', 'Galpão']);
+  });
+});
+
+describe('QR code dos pontos', () => {
+  async function planned() {
+    const t = setup();
+    const round = await t.rounds.create.execute(t.supervisor, t.input());
+    const checkpointId = round.checkpoints[0]!.id;
+    const issue = (actor = t.supervisor, id = checkpointId) =>
+      t.rounds.issueCode.execute(actor, round.id, id);
+    const list = (actor = t.supervisor) => t.rounds.listCodes.execute(actor, round.id);
+    return { ...t, round, checkpointId, issue, list };
+  }
+
+  it('gera um código para o ponto e o mostra de novo depois', async () => {
+    const t = await planned();
+    expect(await t.list()).toEqual([]);
+    const code = await t.issue();
+    expect(code).toMatchObject({ checkpointId: t.checkpointId, code: 'qr-1' });
+    expect(await t.list()).toEqual([code]);
+    expect(t.store.audit.map((a) => a.action)).toContain('checkpoint_code.issued');
+  });
+
+  it('gerar de novo substitui o código anterior', async () => {
+    const t = await planned();
+    await t.issue();
+    await t.issue();
+    expect((await t.list()).map((c) => c.code)).toEqual(['qr-2']);
+  });
+
+  it('o vigilante não vê nem gera códigos, e outra empresa não encontra a ronda', async () => {
+    const t = await planned();
+    await expect(t.issue(t.guard)).rejects.toThrow(code('FORBIDDEN'));
+    await expect(t.list(t.guard)).rejects.toThrow(code('FORBIDDEN'));
+    const outsider = person('zilda', 'admin', 'beta');
+    await expect(t.issue(outsider)).rejects.toThrow(code('ROUND_NOT_FOUND'));
+    await expect(t.list(outsider)).rejects.toThrow(code('ROUND_NOT_FOUND'));
+  });
+
+  it('recusa ponto de outra ronda, ronda cancelada e código de ponto removido', async () => {
+    const t = await planned();
+    await expect(t.issue(t.supervisor, 'outro')).rejects.toThrow(code('CHECKPOINT_NOT_FOUND'));
+    await t.issue();
+    await t.rounds.update.execute(t.supervisor, t.round.id, {
+      checkpoints: [{ latitude: 1, longitude: 1 }],
+    });
+    expect(await t.list()).toEqual([]);
+    await t.rounds.cancel.execute(t.supervisor, t.round.id);
+    await expect(t.issue()).rejects.toThrow(code('ROUND_CANCELLED'));
   });
 });

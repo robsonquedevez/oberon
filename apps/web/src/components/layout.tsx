@@ -22,7 +22,7 @@ import { Link, NavLink, Outlet } from 'react-router';
 import logo from '../assets/oberon.svg';
 import { useSession, useUser } from '../auth/session-context.js';
 import { roleLabels } from '../lib/labels.js';
-import { ErrorAlert, Loading } from './page.js';
+import { ErrorAlert, hiddenOnPaper, Loading } from './page.js';
 
 const WIDTH = 232;
 const links = [
@@ -41,7 +41,7 @@ export function Layout() {
       <Drawer
         variant="permanent"
         slotProps={{ paper }}
-        sx={{ width: WIDTH, flexShrink: 0, display: { xs: 'none', md: 'block' } }}
+        sx={{ width: WIDTH, flexShrink: 0, display: { xs: 'none', md: 'block' }, ...hiddenOnPaper }}
       >
         {menu}
       </Drawer>
@@ -57,7 +57,7 @@ export function Layout() {
         <IconButton
           aria-label="Abrir menu"
           onClick={() => setIsOpen(true)}
-          sx={{ display: { md: 'none' }, ml: -1, mb: 1 }}
+          sx={{ display: { md: 'none' }, ml: -1, mb: 1, ...hiddenOnPaper }}
         >
           <MenuIcon />
         </IconButton>

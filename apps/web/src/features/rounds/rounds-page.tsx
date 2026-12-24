@@ -1,5 +1,6 @@
 import type { RoundDto } from '@oberon/contracts';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
+import QrCode2Outlined from '@mui/icons-material/QrCode2Outlined';
 import { Box, Button, IconButton, Link, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -61,6 +62,15 @@ export function RoundsPage() {
                         .join(', ')}
                     </Typography>
                   </Box>
+                  <Tooltip title="QR codes dos pontos">
+                    <IconButton
+                      component={RouterLink}
+                      to={`/rondas/${round.id}/qr-codes`}
+                      aria-label={`QR codes de ${round.title}`}
+                    >
+                      <QrCode2Outlined />
+                    </IconButton>
+                  </Tooltip>
                   <Tooltip title="Cancelar ronda">
                     <IconButton
                       aria-label={`Cancelar ${round.title}`}

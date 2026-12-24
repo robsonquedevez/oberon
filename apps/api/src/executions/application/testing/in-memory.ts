@@ -5,6 +5,8 @@ import type { ExecutionRepositories, ExecutionStore } from '../ports.js';
 export class InMemoryExecutionStore implements ExecutionStore {
   executions: Execution[] = [];
   rounds: Round[] = [];
+  /** Código para ponto. */
+  readonly codes = new Map<string, string>();
   readonly tracks = new Map<string, Map<number, TrackPoint>>();
 
   run<T>(companyId: string, work: (r: ExecutionRepositories) => Promise<T>): Promise<T> {
@@ -47,6 +49,7 @@ export class InMemoryExecutionStore implements ExecutionStore {
             (a, b) => a.recordedAt.getTime() - b.recordedAt.getTime(),
           ),
       },
+      codes: { findCheckpoint: async (code) => this.codes.get(code) ?? null },
       rounds: {
         findById: async (id) =>
           this.rounds.find((r) => r.id === id && r.companyId === companyId) ?? null,

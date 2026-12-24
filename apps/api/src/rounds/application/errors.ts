@@ -3,6 +3,9 @@ import { DomainError } from '../../shared/domain/domain-error.js';
 export const roundNotFound = () =>
   new DomainError('not_found', 'ROUND_NOT_FOUND', 'Ronda não encontrada.');
 
+export const checkpointNotFound = () =>
+  new DomainError('not_found', 'CHECKPOINT_NOT_FOUND', 'Ponto não encontrado nesta ronda.');
+
 export const guardNotAvailable = () =>
   new DomainError(
     'invalid',
