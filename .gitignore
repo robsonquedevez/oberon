@@ -21,3 +21,9 @@ oberon-app.pem
 */.DS_Store
 
 
+
+# Projeto novo (apps/ e packages/)
+node_modules/
+apps/*/dist/
+packages/*/dist/
+.env

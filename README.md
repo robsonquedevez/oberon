@@ -8,6 +8,44 @@ O sistema web também é responsável pelaa gestão dos dados a indicação de r
 
 A automação dessa atividade pode facilitar o acesso às informações de segurança e a mitigação de falhas humanas.
 
+## 🔨 Reconstrução em andamento
+
+O Oberon está sendo reescrito. O código novo fica em `apps/` e `packages/`. As pastas `server/`, `app/` e `mobile_app/` são a versão antiga e serão removidas no final: **não publique o `server/`**, porque ele tem falhas graves de controle de acesso.
+
+| Pasta                | Conteúdo                                                        |
+| -------------------- | --------------------------------------------------------------- |
+| `apps/api`           | API em NestJS e PostgreSQL. Pronto: empresas, login e usuários  |
+| `packages/contracts` | Formatos de entrada e saída, para API, web e mobile             |
+
+Em cada módulo da API, `domain` tem as regras, `application` tem os casos de uso e `infrastructure` tem banco, HTTP e e-mail. As dependências apontam sempre para `domain`, e o lint verifica isso.
+
+### Rodar a API
+
+Requer Node 22.12 ou mais novo, pnpm e Docker.
+
+```sh
+pnpm install
+docker compose up -d --wait
+cp apps/api/.env.example apps/api/.env
+pnpm build
+pnpm --filter @oberon/api db:migrate
+pnpm --filter @oberon/api dev
+```
+
+A API responde em `http://localhost:3333`, e os e-mails enviados aparecem em `http://localhost:8025`.
+
+### Testes
+
+```sh
+pnpm build                              # os testes usam o pacote contracts compilado
+pnpm --filter @oberon/api test:unit     # regras e casos de uso, sem banco
+pnpm test                               # tudo, com o PostgreSQL do Docker
+```
+
+Os testes de integração recriam o banco `oberon_test` a cada execução.
+
+## Versão antiga
+
 ### 🚀 Principais Tecnologias
 
 - [Node JS](https://nodejs.org/en/)

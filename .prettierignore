@@ -1,0 +1,9 @@
+app
+mobile_app
+server
+**/dist
+**/migrations
+pnpm-lock.yaml
+README.md
+LICENSE
+.vscode
