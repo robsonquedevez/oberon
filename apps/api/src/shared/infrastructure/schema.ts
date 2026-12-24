@@ -11,7 +11,7 @@ import {
 
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
-export const userRole = pgEnum('user_role', ['admin', 'guard']);
+export const userRole = pgEnum('user_role', ['admin', 'supervisor', 'guard']);
 export const userStatus = pgEnum('user_status', ['invited', 'active', 'deactivated']);
 export const userTokenPurpose = pgEnum('user_token_purpose', ['invite', 'password_reset']);
 

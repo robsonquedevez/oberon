@@ -1,4 +1,4 @@
-import type { Auditor } from './auditor.js';
+import type { IdentityAuditor } from './ports.js';
 import { sessionExpired } from './errors.js';
 import type { Clock, SecretTokens, TenantLocator, TenantStore } from './ports.js';
 import type { SessionIssuer, SignedInSession } from './session-issuer.js';
@@ -9,7 +9,7 @@ export class RefreshSession {
     private readonly locator: TenantLocator,
     private readonly secrets: SecretTokens,
     private readonly sessions: SessionIssuer,
-    private readonly auditor: Auditor,
+    private readonly auditor: IdentityAuditor,
     private readonly clock: Clock,
   ) {}
 

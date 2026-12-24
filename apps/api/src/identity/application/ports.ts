@@ -1,13 +1,14 @@
+import type { Auditor } from '../../shared/application/auditor.js';
+import type {
+  AuditLog,
+  Clock,
+  IdGenerator,
+  TenantStore as SharedTenantStore,
+} from '../../shared/application/ports.js';
 import type { Cnpj } from '../domain/cnpj.js';
 import type { Role, User } from '../domain/user.js';
 
-export interface Clock {
-  now(): Date;
-}
-
-export interface IdGenerator {
-  next(): string;
-}
+export type { Clock, IdGenerator };
 
 /** Segredos enviados ao usuário. O banco guarda apenas o hash. */
 export interface SecretTokens {
@@ -79,13 +80,7 @@ export type AuditAction =
   | 'user.password_changed'
   | 'session.reuse_detected';
 
-export interface AuditEntry {
-  id: string;
-  action: AuditAction;
-  actorId: string | null;
-  targetId: string;
-  at: Date;
-}
+export type IdentityAuditor = Auditor<AuditAction>;
 
 export interface CompanyRepository {
   /** Falha com COMPANY_ALREADY_REGISTERED se o CNPJ já existir. */
@@ -123,10 +118,6 @@ export interface SessionRepository {
   revokeAllFor(userId: string, now: Date): Promise<void>;
 }
 
-export interface AuditLog {
-  record(entry: AuditEntry): Promise<void>;
-}
-
 export interface TenantRepositories {
   companies: CompanyRepository;
   users: UserRepository;
@@ -135,7 +126,4 @@ export interface TenantRepositories {
   audit: AuditLog;
 }
 
-/** Executa o trabalho em uma transação que só enxerga os dados da empresa informada. */
-export interface TenantStore {
-  run<T>(companyId: string, work: (repositories: TenantRepositories) => Promise<T>): Promise<T>;
-}
+export type TenantStore = SharedTenantStore<TenantRepositories>;

@@ -1,6 +1,6 @@
 import { Password } from '../domain/password.js';
 import type { User } from '../domain/user.js';
-import type { Auditor } from './auditor.js';
+import type { IdentityAuditor } from './ports.js';
 import { unauthenticated, wrongPassword } from './errors.js';
 import type { Clock, PasswordHasher, TenantStore } from './ports.js';
 import type { SessionIssuer, SignedInSession } from './session-issuer.js';
@@ -10,7 +10,7 @@ export class ChangePassword {
     private readonly store: TenantStore,
     private readonly hasher: PasswordHasher,
     private readonly sessions: SessionIssuer,
-    private readonly auditor: Auditor,
+    private readonly auditor: IdentityAuditor,
     private readonly clock: Clock,
   ) {}
 

@@ -1,5 +1,5 @@
 import { Password } from '../domain/password.js';
-import type { Auditor } from './auditor.js';
+import type { IdentityAuditor } from './ports.js';
 import { invalidLink } from './errors.js';
 import type { Clock, PasswordHasher, SecretTokens, TenantLocator, TenantStore } from './ports.js';
 
@@ -10,7 +10,7 @@ export class DefinePassword {
     private readonly locator: TenantLocator,
     private readonly secrets: SecretTokens,
     private readonly hasher: PasswordHasher,
-    private readonly auditor: Auditor,
+    private readonly auditor: IdentityAuditor,
     private readonly clock: Clock,
   ) {}
 

@@ -1,4 +1,4 @@
-import { Auditor } from './auditor.js';
+import { Auditor } from '../../shared/application/auditor.js';
 import { ChangePassword } from './change-password.js';
 import { DefinePassword } from './define-password.js';
 import { Identify } from './identify.js';
@@ -6,6 +6,7 @@ import { LinkIssuer } from './link-issuer.js';
 import { DeactivateUser, InviteUser, ListUsers, UpdateUser } from './manage-users.js';
 import type {
   AccessTokens,
+  AuditAction,
   Clock,
   IdGenerator,
   Notifier,
@@ -34,7 +35,7 @@ export interface IdentityDependencies {
 
 /** Monta os casos de uso. Testes e aplicação passam pelas mesmas ligações. */
 export function createIdentity(d: IdentityDependencies) {
-  const auditor = new Auditor(d.ids, d.clock);
+  const auditor = new Auditor<AuditAction>(d.ids, d.clock);
   const links = new LinkIssuer(d.secrets, d.ids, d.clock, d.notifier);
   const sessions = new SessionIssuer(d.secrets, d.accessTokens, d.ids, d.clock);
 

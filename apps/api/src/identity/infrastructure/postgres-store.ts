@@ -1,42 +1,26 @@
 import { and, asc, count, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../../shared/infrastructure/database.js';
-import {
-  auditEntries,
-  companies,
-  sessions,
-  users,
-  userTokens,
-} from '../../shared/infrastructure/schema.js';
+import { companies, sessions, users, userTokens } from '../../shared/infrastructure/schema.js';
+import { auditLog } from '../../shared/infrastructure/postgres-tenant-store.js';
 import { companyAlreadyRegistered, emailAlreadyInUse } from '../application/errors.js';
 import type {
   CompanyRepository,
   SessionRepository,
   TenantLocator,
   TenantRepositories,
-  TenantStore,
   UserRepository,
   UserTokenRepository,
 } from '../application/ports.js';
 import { User } from '../domain/user.js';
 
-export class PostgresTenantStore implements TenantStore {
-  constructor(private readonly database: Database) {}
-
-  run<T>(companyId: string, work: (repositories: TenantRepositories) => Promise<T>): Promise<T> {
-    return this.database.asCompany(companyId, (tx) =>
-      work({
-        companies: companyRepository(tx, companyId),
-        users: userRepository(tx, companyId),
-        userTokens: userTokenRepository(tx, companyId),
-        sessions: sessionRepository(tx, companyId),
-        audit: {
-          record: async (entry) => {
-            await tx.insert(auditEntries).values({ ...entry, companyId });
-          },
-        },
-      }),
-    );
-  }
+export function identityRepositories(tx: Transaction, companyId: string): TenantRepositories {
+  return {
+    companies: companyRepository(tx, companyId),
+    users: userRepository(tx, companyId),
+    userTokens: userTokenRepository(tx, companyId),
+    sessions: sessionRepository(tx, companyId),
+    audit: auditLog(tx, companyId),
+  };
 }
 
 export class PostgresTenantLocator implements TenantLocator {

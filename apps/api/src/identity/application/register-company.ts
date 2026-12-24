@@ -2,7 +2,7 @@ import { DomainError } from '../../shared/domain/domain-error.js';
 import { Cnpj } from '../domain/cnpj.js';
 import { Email } from '../domain/email.js';
 import { User } from '../domain/user.js';
-import type { Auditor } from './auditor.js';
+import type { IdentityAuditor } from './ports.js';
 import type { LinkIssuer } from './link-issuer.js';
 import type { Clock, IdGenerator, TenantStore } from './ports.js';
 
@@ -10,7 +10,7 @@ export class RegisterCompany {
   constructor(
     private readonly store: TenantStore,
     private readonly links: LinkIssuer,
-    private readonly auditor: Auditor,
+    private readonly auditor: IdentityAuditor,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
   ) {}

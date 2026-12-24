@@ -5,7 +5,7 @@ const email = z.string().max(254);
 const password = z.string().max(128);
 const secret = z.string().min(1).max(200);
 
-export const roleSchema = z.enum(['admin', 'guard']);
+export const roleSchema = z.enum(['admin', 'supervisor', 'guard']);
 export type Role = z.infer<typeof roleSchema>;
 
 export const userSchema = z.object({

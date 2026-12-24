@@ -1,6 +1,6 @@
 import { Email } from '../domain/email.js';
 import { type Role, User } from '../domain/user.js';
-import type { Auditor } from './auditor.js';
+import type { IdentityAuditor } from './ports.js';
 import { forbidden, lastAdmin, userNotFound } from './errors.js';
 import type { LinkIssuer } from './link-issuer.js';
 import type { Clock, IdGenerator, TenantRepositories, TenantStore } from './ports.js';
@@ -9,7 +9,7 @@ export class InviteUser {
   constructor(
     private readonly store: TenantStore,
     private readonly links: LinkIssuer,
-    private readonly auditor: Auditor,
+    private readonly auditor: IdentityAuditor,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
   ) {}
@@ -45,7 +45,7 @@ export class ListUsers {
     actor: User,
     page: { limit: number; cursor: string | null },
   ): Promise<{ users: User[]; nextCursor: string | null }> {
-    assertCanManageUsers(actor);
+    if (!actor.can('users:read')) throw forbidden();
     // Pede um a mais para saber se existe próxima página.
     const found = await this.store.run(actor.companyId, ({ users }) =>
       users.list({ limit: page.limit + 1, after: page.cursor }),
@@ -58,7 +58,7 @@ export class ListUsers {
 export class UpdateUser {
   constructor(
     private readonly store: TenantStore,
-    private readonly auditor: Auditor,
+    private readonly auditor: IdentityAuditor,
   ) {}
 
   async execute(
@@ -88,7 +88,7 @@ export class UpdateUser {
 export class DeactivateUser {
   constructor(
     private readonly store: TenantStore,
-    private readonly auditor: Auditor,
+    private readonly auditor: IdentityAuditor,
     private readonly clock: Clock,
   ) {}
 

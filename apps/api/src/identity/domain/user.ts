@@ -1,13 +1,16 @@
 import { DomainError } from '../../shared/domain/domain-error.js';
 import type { Email } from './email.js';
 
-export const ROLES = ['admin', 'guard'] as const;
+export const ROLES = ['admin', 'supervisor', 'guard'] as const;
 export type Role = (typeof ROLES)[number];
 export type UserStatus = 'invited' | 'active' | 'deactivated';
-export type Permission = 'users:manage';
+export type Permission = 'users:manage' | 'users:read' | 'rounds:manage';
 
 const PERMISSIONS: Record<Role, readonly Permission[]> = {
-  admin: ['users:manage'],
+  admin: ['users:manage', 'users:read', 'rounds:manage'],
+  // Planeja e acompanha as rondas, mas não mexe em contas.
+  supervisor: ['users:read', 'rounds:manage'],
+  // Vê somente as próprias rondas.
   guard: [],
 };
 

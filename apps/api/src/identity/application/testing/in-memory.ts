@@ -1,8 +1,8 @@
+import type { AuditEntry } from '../../../shared/application/ports.js';
 import { User } from '../../domain/user.js';
 import { companyAlreadyRegistered, emailAlreadyInUse } from '../errors.js';
 import type {
   AccessTokens,
-  AuditEntry,
   Clock,
   Company,
   IdGenerator,

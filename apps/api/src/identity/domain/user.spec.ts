@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Email } from './email.js';
-import { User } from './user.js';
+import { type Role, User } from './user.js';
 
 const now = new Date('2026-12-24T12:00:00Z');
 
-function invited(role: 'admin' | 'guard' = 'guard') {
+function invited(role: Role = 'guard') {
   return User.invite({
     id: 'u1',
     companyId: 'c1',
@@ -44,8 +44,15 @@ describe('User', () => {
     );
   });
 
-  it('só administrador gerencia usuários', () => {
-    expect(invited('admin').can('users:manage')).toBe(true);
-    expect(invited('guard').can('users:manage')).toBe(false);
+  it.each<[Role, boolean, boolean, boolean]>([
+    // perfil, gerencia usuários, vê usuários, gerencia rondas
+    ['admin', true, true, true],
+    ['supervisor', false, true, true],
+    ['guard', false, false, false],
+  ])('permissões do perfil %s', (role, managesUsers, readsUsers, managesRounds) => {
+    const user = invited(role);
+    expect(user.can('users:manage')).toBe(managesUsers);
+    expect(user.can('users:read')).toBe(readsUsers);
+    expect(user.can('rounds:manage')).toBe(managesRounds);
   });
 });

@@ -48,6 +48,26 @@ describe('gestão de usuários', () => {
     );
   });
 
+  it('supervisor vê os usuários, mas não altera ninguém nem se promove', async () => {
+    const t = setup();
+    const admin = await t.company();
+    await t.identity.inviteUser.execute(admin, {
+      name: 'Sara',
+      email: 'sara@alfa.com',
+      role: 'supervisor',
+    });
+    const supervisor = await t.activate('sara@alfa.com');
+    const { users } = await t.identity.listUsers.execute(supervisor, { limit: 10, cursor: null });
+    expect(users).toHaveLength(2);
+    for (const attempt of [
+      t.identity.updateUser.execute(supervisor, supervisor.id, { role: 'admin' }),
+      t.identity.deactivateUser.execute(supervisor, admin.id),
+      t.identity.inviteUser.execute(supervisor, { name: 'X', email: 'x@x.com', role: 'guard' }),
+    ]) {
+      await expect(attempt).rejects.toThrow(code('FORBIDDEN'));
+    }
+  });
+
   it('usuário de outra empresa parece não existir', async () => {
     const t = setup();
     const admin = await t.company();
