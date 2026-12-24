@@ -34,6 +34,7 @@ export interface ExecutionProps {
   date: LocalDate;
   // Cópia do planejamento, para que editar a ronda não mude o histórico.
   roundTitle: string;
+  timeZone: string;
   plannedStart: Date;
   plannedEnd: Date;
   checkpoints: readonly CheckpointVisit[];
@@ -79,6 +80,7 @@ export class Execution {
       guardId: round.guardId,
       date: input.date,
       roundTitle: round.title,
+      timeZone: round.schedule.timeZone,
       plannedStart: occurrence.startsAt,
       plannedEnd: occurrence.endsAt,
       checkpoints: round.checkpoints.map((c) => ({ ...c, visitedAt: null })),
@@ -109,6 +111,9 @@ export class Execution {
   }
   get roundTitle() {
     return this.props.roundTitle;
+  }
+  get timeZone() {
+    return this.props.timeZone;
   }
   get plannedStart() {
     return this.props.plannedStart;

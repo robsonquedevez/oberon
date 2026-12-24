@@ -60,6 +60,10 @@ export class Schedule {
     return new Schedule(props);
   }
 
+  get timeZone(): string {
+    return this.props.timeZone;
+  }
+
   firstOccurrence(): Occurrence | null {
     return this.occurrencesBetween(this.props.startsOn, addDays(this.props.startsOn, 6))[0] ?? null;
   }

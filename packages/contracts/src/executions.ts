@@ -55,6 +55,8 @@ export interface ExecutionDto {
   roundTitle: string;
   guardId: string;
   date: string;
+  /** Fuso da ronda, para mostrar os horários como foram planejados. */
+  timeZone: string;
   /** `unfinished`: passou do prazo e o vigilante não encerrou. */
   status: 'in_progress' | 'finished' | 'unfinished';
   plannedStart: string;

@@ -120,21 +120,23 @@ describe('sessão', () => {
     expect(user.rows[0].password_hash).toMatch(/^\$argon2id\$/);
   });
 
-  it('duas renovações simultâneas com o mesmo token não geram duas sessões', async () => {
-    const admin = await t.company('alfa');
-    const refresh = () =>
-      t.request('POST', '/v1/sessions/refresh', { body: { refreshToken: admin.refreshToken } });
-    const statuses = (await Promise.all([refresh(), refresh()])).map((r) => r.status).sort();
-    expect(statuses).toEqual([200, 401]);
-  });
-
-  it('reusar um token antigo revoga a sessão de verdade no banco', async () => {
+  it('renovações simultâneas com o mesmo token não derrubam a sessão', async () => {
     const admin = await t.company('alfa');
     const refresh = (refreshToken: string) =>
       t.request('POST', '/v1/sessions/refresh', { body: { refreshToken } });
-    const { body } = await refresh(admin.refreshToken);
+    const both = await Promise.all([refresh(admin.refreshToken), refresh(admin.refreshToken)]);
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect((await refresh(both[1].body.refreshToken)).status).toBe(200);
+  });
+
+  it('reusar um token já substituído revoga a sessão de verdade no banco', async () => {
+    const admin = await t.company('alfa');
+    const refresh = (refreshToken: string) =>
+      t.request('POST', '/v1/sessions/refresh', { body: { refreshToken } });
+    const second = await refresh(admin.refreshToken);
+    const third = await refresh(second.body.refreshToken);
     expect((await refresh(admin.refreshToken)).status).toBe(401);
-    expect((await refresh(body.refreshToken)).status).toBe(401);
+    expect((await refresh(third.body.refreshToken)).status).toBe(401);
   });
 
   it('desativar um usuário corta o acesso na hora', async () => {

@@ -191,7 +191,15 @@ function sessionRepository(tx: Transaction, companyId: string): SessionRepositor
             isNull(sessions.revokedAt),
           ),
         );
-      return row ?? null;
+      return row?.usedAt ? { ...row, usedAt: row.usedAt } : null;
+    },
+    async wasUsedAfter(familyId, instant) {
+      const [row] = await tx
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(and(eq(sessions.familyId, familyId), gt(sessions.usedAt, instant)))
+        .limit(1);
+      return row !== undefined;
     },
     async revokeFamily(familyId, now) {
       await tx

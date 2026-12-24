@@ -141,6 +141,7 @@ export const executions = pgTable(
     guardId: uuid('guard_id').notNull(),
     date: date().notNull(),
     roundTitle: text('round_title').notNull(),
+    timeZone: text('time_zone').notNull(),
     plannedStart: instant('planned_start').notNull(),
     plannedEnd: instant('planned_end').notNull(),
     /** Cópia dos pontos da ronda no momento do início, com o horário de cada visita. */

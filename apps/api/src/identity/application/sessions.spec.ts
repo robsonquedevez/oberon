@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAY, PASSWORD, setup } from './testing/fixture.js';
 
+const MINUTE = 60_000;
 const code = (value: string) => expect.objectContaining({ code: value });
 const credentials = { email: 'ana@alfa.com', password: PASSWORD };
 
@@ -47,18 +48,43 @@ describe('renovação da sessão', () => {
     await t.identity.refreshSession.execute({ refreshToken: second.refreshToken });
   });
 
-  it('reusar um token antigo derruba toda a sessão e fica registrado', async () => {
+  const refreshes = async () => {
     const t = setup();
     await t.company();
     const first = await t.identity.signIn.execute(credentials);
-    const second = await t.identity.refreshSession.execute({ refreshToken: first.refreshToken });
+    const refresh = ({ refreshToken }: { refreshToken: string }) =>
+      t.identity.refreshSession.execute({ refreshToken });
+    return { ...t, first, refresh };
+  };
 
-    for (const refreshToken of [first.refreshToken, second.refreshToken]) {
-      await expect(t.identity.refreshSession.execute({ refreshToken })).rejects.toThrow(
-        code('SESSION_EXPIRED'),
-      );
+  it('se a resposta se perdeu no caminho, aceita o token anterior por um minuto', async () => {
+    const t = await refreshes();
+    await t.refresh(t.first); // a página fechou ou a rede caiu antes de a resposta chegar
+    t.clock.advance(MINUTE);
+    const recovered = await t.refresh(t.first);
+    await t.refresh(recovered);
+    expect(t.db.state.audit.map((a) => a.action)).not.toContain('session.reuse_detected');
+  });
+
+  it('reusar um token depois desse prazo derruba toda a sessão e fica registrado', async () => {
+    const t = await refreshes();
+    const second = await t.refresh(t.first);
+    t.clock.advance(MINUTE + 1);
+    for (const session of [t.first, second]) {
+      await expect(t.refresh(session)).rejects.toThrow(code('SESSION_EXPIRED'));
     }
     expect(t.db.state.audit.map((a) => a.action)).toContain('session.reuse_detected');
+  });
+
+  it('se o token novo já foi usado, o antigo não é aceito nem dentro do prazo', async () => {
+    const t = await refreshes();
+    t.clock.advance(1);
+    const second = await t.refresh(t.first);
+    t.clock.advance(1);
+    const third = await t.refresh(second);
+    for (const session of [t.first, third]) {
+      await expect(t.refresh(session)).rejects.toThrow(code('SESSION_EXPIRED'));
+    }
   });
 
   it('expira 30 dias depois do login, mesmo com renovações', async () => {
@@ -71,6 +97,13 @@ describe('renovação da sessão', () => {
     await expect(
       t.identity.refreshSession.execute({ refreshToken: second.refreshToken }),
     ).rejects.toThrow(code('SESSION_EXPIRED'));
+  });
+
+  it('sair funciona mesmo se a última renovação não chegou ao cliente', async () => {
+    const t = await refreshes();
+    const lost = await t.refresh(t.first);
+    await t.identity.signOut.execute({ refreshToken: t.first.refreshToken });
+    await expect(t.refresh(lost)).rejects.toThrow(code('SESSION_EXPIRED'));
   });
 
   it('sair encerra a sessão, e sair de novo não é erro', async () => {

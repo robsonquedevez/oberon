@@ -61,7 +61,11 @@ async function ongoing() {
 describe('execução da ronda', () => {
   it('do início ao relatório', async () => {
     const r = await ongoing();
-    expect((await r.begin()).body).toMatchObject({ status: 'in_progress', coveragePercent: 0 });
+    expect((await r.begin()).body).toMatchObject({
+      status: 'in_progress',
+      coveragePercent: 0,
+      timeZone: 'UTC',
+    });
 
     const sent = await r.send([r.point(5), r.point(6, yard), r.point(-9)]);
     expect(sent.body).toMatchObject({ accepted: 2, ignored: 1 });

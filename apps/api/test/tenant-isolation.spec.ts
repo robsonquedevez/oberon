@@ -40,9 +40,9 @@ describe('isolamento por empresa no banco', () => {
       );
       await t.owner.query(
         `WITH e AS (
-           INSERT INTO executions (id, company_id, round_id, guard_id, date, round_title,
+           INSERT INTO executions (id, company_id, round_id, guard_id, date, round_title, time_zone,
              planned_start, planned_end, checkpoints, started_at, received_at)
-           SELECT gen_random_uuid(), company_id, id, guard_id, '2030-01-07', 'r',
+           SELECT gen_random_uuid(), company_id, id, guard_id, '2030-01-07', 'r', 'UTC',
              now(), now(), '[]', now(), now() FROM rounds WHERE guard_id = $1
            RETURNING id, company_id)
          INSERT INTO track_points

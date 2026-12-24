@@ -120,8 +120,12 @@ export class InMemoryDatabase implements TenantStore, TenantLocator {
           session.usedAt = now;
           return session;
         },
-        findUsed: async (hash) =>
-          sessions().find((x) => x.tokenHash === hash && x.usedAt && !x.revokedAt) ?? null,
+        findUsed: async (hash) => {
+          const x = sessions().find((x) => x.tokenHash === hash && !x.revokedAt);
+          return x?.usedAt ? { ...x, usedAt: x.usedAt } : null;
+        },
+        wasUsedAfter: async (familyId, instant) =>
+          sessions().some((x) => x.familyId === familyId && x.usedAt && x.usedAt > instant),
         revokeFamily: async (familyId, now) => {
           for (const x of sessions()) if (x.familyId === familyId) x.revokedAt ??= now;
         },

@@ -94,6 +94,7 @@ function toRow(e: Execution): typeof executions.$inferInsert {
     guardId: e.guardId,
     date: e.date,
     roundTitle: e.roundTitle,
+    timeZone: e.timeZone,
     plannedStart: e.plannedStart,
     plannedEnd: e.plannedEnd,
     checkpoints: e.checkpoints.map((c) => ({

@@ -105,6 +105,7 @@ function present(e: Execution): ExecutionDto {
     id: e.id,
     roundId: e.roundId,
     roundTitle: e.roundTitle,
+    timeZone: e.timeZone,
     guardId: e.guardId,
     date: e.date,
     status: e.status(new Date()),

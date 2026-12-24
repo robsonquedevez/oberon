@@ -15,7 +15,8 @@ export class SignOut {
 
     await this.store.run(companyId, async ({ sessions }) => {
       const now = this.clock.now();
-      const session = await sessions.consume(tokenHash, now);
+      const session =
+        (await sessions.consume(tokenHash, now)) ?? (await sessions.findUsed(tokenHash));
       if (session) await sessions.revokeFamily(session.familyId, now);
     });
   }

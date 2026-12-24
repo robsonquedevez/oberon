@@ -112,8 +112,10 @@ export interface SessionRepository {
   add(session: Session): Promise<void>;
   /** Marca como usada em uma única operação. */
   consume(tokenHash: string, now: Date): Promise<Session | null>;
-  /** Encontra uma sessão já usada e não revogada: apresentá-la de novo indica possível roubo. */
-  findUsed(tokenHash: string): Promise<Session | null>;
+  /** Encontra uma sessão já usada e não revogada. */
+  findUsed(tokenHash: string): Promise<(Session & { usedAt: Date }) | null>;
+  /** Diz se algum token da mesma sessão foi usado depois desse instante. */
+  wasUsedAfter(familyId: string, instant: Date): Promise<boolean>;
   revokeFamily(familyId: string, now: Date): Promise<void>;
   revokeAllFor(userId: string, now: Date): Promise<void>;
 }
