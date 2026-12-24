@@ -1,0 +1,18 @@
+.map-pin {
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2446c0;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 50%);
+  color: #fff;
+  font:
+    600 13px Saira,
+    sans-serif;
+}
+.map-pin--visited {
+  background: #1b7a43;
+}
+.map-pin--missed {
+  background: #b3261e;
+}

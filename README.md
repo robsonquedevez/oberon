@@ -15,11 +15,12 @@ O Oberon está sendo reescrito. O código novo fica em `apps/` e `packages/`. As
 | Pasta                | Conteúdo                                                        |
 | -------------------- | --------------------------------------------------------------- |
 | `apps/api`           | API em NestJS e PostgreSQL. Pronto: empresas, login, usuários, rondas, trajetos e relatórios  |
+| `apps/web`           | App web em React e Vite. Pronto: entrada, agenda do dia, usuários, rondas no mapa e relatórios |
 | `packages/contracts` | Formatos de entrada e saída, para API, web e mobile             |
 
 Em cada módulo da API, `domain` tem as regras, `application` tem os casos de uso e `infrastructure` tem banco, HTTP e e-mail. As dependências apontam sempre para `domain`, e o lint verifica isso.
 
-### Rodar a API
+### Rodar a API e o web
 
 Requer Node 22.12 ou mais novo, pnpm e Docker.
 
@@ -30,9 +31,10 @@ cp apps/api/.env.example apps/api/.env
 pnpm build
 pnpm --filter @oberon/api db:migrate
 pnpm --filter @oberon/api dev
+pnpm --filter @oberon/web dev           # em outro terminal
 ```
 
-A API responde em `http://localhost:3333`, e os e-mails enviados aparecem em `http://localhost:8025`.
+Abra `http://localhost:5173` no Chrome ou no Firefox. A API responde em `http://localhost:3333`, e os e-mails enviados aparecem em `http://localhost:8025`.
 
 ### Testes
 
@@ -43,6 +45,14 @@ pnpm test                               # tudo, com o PostgreSQL do Docker
 ```
 
 Os testes de integração recriam o banco `oberon_test` a cada execução.
+
+O caminho completo, do cadastro ao relatório, também é testado no navegador contra a API real:
+
+```sh
+pnpm build
+pnpm --filter @oberon/web exec playwright install chromium   # só na primeira vez
+pnpm --filter @oberon/web test:e2e
+```
 
 ## Versão antiga
 

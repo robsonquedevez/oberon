@@ -27,3 +27,7 @@ node_modules/
 apps/*/dist/
 packages/*/dist/
 .env
+
+# Testes no navegador
+test-results/
+playwright-report/
