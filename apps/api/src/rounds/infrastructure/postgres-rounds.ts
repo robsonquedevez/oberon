@@ -27,7 +27,7 @@ function guardDirectory(tx: Transaction, companyId: string): GuardDirectory {
   };
 }
 
-function roundRepository(tx: Transaction, companyId: string): RoundRepository {
+export function roundRepository(tx: Transaction, companyId: string): RoundRepository {
   const byId = (id: string) => and(eq(rounds.companyId, companyId), eq(rounds.id, id));
   const ofGuard = (guardId: string | null) =>
     and(eq(rounds.companyId, companyId), guardId ? eq(rounds.guardId, guardId) : undefined);
@@ -94,6 +94,7 @@ function toRow(round: Round): typeof rounds.$inferInsert {
     weekdays: [...weekdays],
     timeZone,
     status: round.status,
+    cancelledAt: round.cancelledAt,
     createdAt: round.createdAt,
   };
 }

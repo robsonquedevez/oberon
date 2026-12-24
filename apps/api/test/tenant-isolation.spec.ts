@@ -38,22 +38,39 @@ describe('isolamento por empresa no banco', () => {
            '08:00', '09:00', '{1}', 'UTC', 'active', now() FROM users WHERE id = $1`,
         [guard.id],
       );
+      await t.owner.query(
+        `WITH e AS (
+           INSERT INTO executions (id, company_id, round_id, guard_id, date, round_title,
+             planned_start, planned_end, checkpoints, started_at, received_at)
+           SELECT gen_random_uuid(), company_id, id, guard_id, '2030-01-07', 'r',
+             now(), now(), '[]', now(), now() FROM rounds WHERE guard_id = $1
+           RETURNING id, company_id)
+         INSERT INTO track_points
+         SELECT company_id, id, now(), 0, 0, 5, false FROM e`,
+        [guard.id],
+      );
     }
     const { rows } = await t.owner.query('SELECT id, name FROM companies ORDER BY name');
     return { alfa: rows[0].id as string, beta: rows[1].id as string };
   }
 
-  it.each(['companies', 'users', 'user_tokens', 'sessions', 'rounds', 'audit_entries'])(
-    'sem empresa definida, %s parece vazia; com empresa, mostra só a dela',
-    async (table) => {
-      const { alfa } = await twoCompanies();
-      const column = table === 'companies' ? 'id' : 'company_id';
-      const select = () => api.query(`SELECT DISTINCT ${column} AS company FROM ${table}`);
+  it.each([
+    'companies',
+    'users',
+    'user_tokens',
+    'sessions',
+    'rounds',
+    'executions',
+    'track_points',
+    'audit_entries',
+  ])('sem empresa definida, %s parece vazia; com empresa, mostra só a dela', async (table) => {
+    const { alfa } = await twoCompanies();
+    const column = table === 'companies' ? 'id' : 'company_id';
+    const select = () => api.query(`SELECT DISTINCT ${column} AS company FROM ${table}`);
 
-      expect((await as(null, select)).rows).toEqual([]);
-      expect((await as(alfa, select)).rows).toEqual([{ company: alfa }]);
-    },
-  );
+    expect((await as(null, select)).rows).toEqual([]);
+    expect((await as(alfa, select)).rows).toEqual([{ company: alfa }]);
+  });
 
   it('não altera nem cria dados em outra empresa', async () => {
     const { alfa, beta } = await twoCompanies();

@@ -102,7 +102,8 @@ export class Schedule {
     );
   }
 
-  private occurrencesBetween(from: LocalDate, to: LocalDate): Occurrence[] {
+  /** Ocorrências que começam entre as duas datas, inclusive. */
+  occurrencesBetween(from: LocalDate, to: LocalDate): Occurrence[] {
     const found: Occurrence[] = [];
     for (let date = from; date <= to; date = addDays(date, 1)) {
       const occurrence = this.occurrenceOn(date);

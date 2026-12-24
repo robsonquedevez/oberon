@@ -24,8 +24,8 @@ import type { User } from '../../../identity/domain/user.js';
 import { Actor } from '../../../identity/infrastructure/http/auth.guard.js';
 import { ZodPipe } from '../../../shared/infrastructure/http/zod-pipe.js';
 import type { Rounds } from '../../application/rounds.js';
-import type { Round } from '../../domain/round.js';
 import { ROUNDS } from '../tokens.js';
+import { presentRound } from './present-round.js';
 
 const idPipe = new ZodPipe(z.uuid());
 
@@ -93,16 +93,4 @@ export class RoundsController {
       })),
     };
   }
-}
-
-function presentRound(round: Round): RoundDto {
-  return {
-    id: round.id,
-    title: round.title,
-    guardId: round.guardId,
-    status: round.status,
-    checkpoints: round.checkpoints.map((c) => ({ ...c })),
-    schedule: { ...round.schedule.props, weekdays: [...round.schedule.props.weekdays] },
-    createdAt: round.createdAt.toISOString(),
-  };
 }

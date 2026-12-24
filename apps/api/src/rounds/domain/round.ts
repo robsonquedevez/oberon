@@ -34,7 +34,7 @@ export interface RoundProps {
   guardId: string;
   checkpoints: readonly Checkpoint[];
   schedule: Schedule;
-  status: RoundStatus;
+  cancelledAt: Date | null;
   createdAt: Date;
 }
 
@@ -67,7 +67,7 @@ export class Round {
       guardId: input.guardId,
       checkpoints: validCheckpoints(input.checkpoints, [], input.nextId),
       schedule: input.schedule,
-      status: 'active',
+      cancelledAt: null,
       createdAt: input.now,
     });
   }
@@ -94,8 +94,11 @@ export class Round {
   get schedule() {
     return this.props.schedule;
   }
-  get status() {
-    return this.props.status;
+  get cancelledAt() {
+    return this.props.cancelledAt;
+  }
+  get status(): RoundStatus {
+    return this.cancelledAt ? 'cancelled' : 'active';
   }
   get createdAt() {
     return this.props.createdAt;
@@ -117,8 +120,8 @@ export class Round {
     });
   }
 
-  cancel(): Round {
-    return new Round({ ...this.props, status: 'cancelled' });
+  cancel(now: Date): Round {
+    return new Round({ ...this.props, cancelledAt: this.cancelledAt ?? now });
   }
 }
 

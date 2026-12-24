@@ -36,6 +36,20 @@
       "when": 1798123332840,
       "tag": "0004_rounds_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798127781308,
+      "tag": "0005_executions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798127781966,
+      "tag": "0006_executions_isolation",
+      "breakpoints": true
     }
   ]
 }

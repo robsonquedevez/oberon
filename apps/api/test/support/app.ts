@@ -97,7 +97,11 @@ export async function startApp(overrides: Partial<Config> = {}) {
   }
 
   /** Trava a tabela até haver `waiting` pedidos parados no banco, para forçar a disputa entre eles. */
-  async function whileLocked<T>(table: 'users', waiting: number, work: () => Promise<T>) {
+  async function whileLocked<T>(
+    table: 'users' | 'executions',
+    waiting: number,
+    work: () => Promise<T>,
+  ) {
     const holder = await owner.connect();
     try {
       await holder.query('BEGIN');
@@ -129,7 +133,7 @@ export async function startApp(overrides: Partial<Config> = {}) {
     whileLocked,
     reset: () =>
       owner.query(
-        'TRUNCATE companies, users, user_tokens, sessions, rounds, audit_entries CASCADE',
+        'TRUNCATE companies, users, user_tokens, sessions, rounds, executions, track_points, audit_entries CASCADE',
       ),
     close: async () => {
       await app.close();

@@ -1,10 +1,13 @@
 import {
+  boolean,
   date,
+  doublePrecision,
   foreignKey,
   index,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -107,6 +110,7 @@ export const rounds = pgTable(
     weekdays: smallint().array().notNull(),
     timeZone: text('time_zone').notNull(),
     status: roundStatus().notNull(),
+    cancelledAt: instant('cancelled_at'),
     createdAt: instant('created_at').notNull(),
   },
   (t) => [
@@ -115,7 +119,7 @@ export const rounds = pgTable(
       columns: [t.companyId, t.guardId],
       foreignColumns: [users.companyId, users.id],
     }),
-    index('rounds_company_id_idx').on(t.companyId, t.id),
+    unique('rounds_company_id_id_key').on(t.companyId, t.id),
     index('rounds_guard_ends_on_idx').on(t.companyId, t.guardId, t.endsOn),
   ],
 );
@@ -127,6 +131,66 @@ interface StoredCheckpoint {
   longitude: number;
   radiusMeters: number;
 }
+
+export const executions = pgTable(
+  'executions',
+  {
+    id: uuid().primaryKey(),
+    companyId: uuid('company_id').notNull(),
+    roundId: uuid('round_id').notNull(),
+    guardId: uuid('guard_id').notNull(),
+    date: date().notNull(),
+    roundTitle: text('round_title').notNull(),
+    plannedStart: instant('planned_start').notNull(),
+    plannedEnd: instant('planned_end').notNull(),
+    /** Cópia dos pontos da ronda no momento do início, com o horário de cada visita. */
+    checkpoints: jsonb().$type<StoredVisit[]>().notNull(),
+    startedAt: instant('started_at').notNull(),
+    finishedAt: instant('finished_at'),
+    receivedAt: instant('received_at').notNull(),
+  },
+  (t) => [
+    unique('executions_company_id_id_key').on(t.companyId, t.id),
+    // Cada ocorrência é executada uma vez só. Também atende o relatório por período.
+    unique('executions_round_date_key').on(t.companyId, t.roundId, t.date),
+    index('executions_company_date_idx').on(t.companyId, t.date),
+    foreignKey({
+      name: 'executions_round_fk',
+      columns: [t.companyId, t.roundId],
+      foreignColumns: [rounds.companyId, rounds.id],
+    }),
+    foreignKey({
+      name: 'executions_guard_fk',
+      columns: [t.companyId, t.guardId],
+      foreignColumns: [users.companyId, users.id],
+    }),
+  ],
+);
+
+interface StoredVisit extends StoredCheckpoint {
+  visitedAt: string | null;
+}
+
+export const trackPoints = pgTable(
+  'track_points',
+  {
+    companyId: uuid('company_id').notNull(),
+    executionId: uuid('execution_id').notNull(),
+    recordedAt: instant('recorded_at').notNull(),
+    latitude: doublePrecision().notNull(),
+    longitude: doublePrecision().notNull(),
+    accuracyMeters: doublePrecision('accuracy_meters').notNull(),
+    mocked: boolean().notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'track_points_pkey', columns: [t.executionId, t.recordedAt] }),
+    foreignKey({
+      name: 'track_points_execution_fk',
+      columns: [t.companyId, t.executionId],
+      foreignColumns: [executions.companyId, executions.id],
+    }),
+  ],
+);
 
 export const auditEntries = pgTable(
   'audit_entries',

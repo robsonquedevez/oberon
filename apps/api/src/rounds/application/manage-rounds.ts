@@ -83,6 +83,7 @@ export class CancelRound {
   constructor(
     private readonly store: RoundStore,
     private readonly auditor: RoundAuditor,
+    private readonly clock: Clock,
   ) {}
 
   async execute(actor: User, roundId: string): Promise<void> {
@@ -91,7 +92,7 @@ export class CancelRound {
       const round = await repositories.rounds.findByIdForUpdate(roundId);
       if (!round) throw roundNotFound();
       if (round.status === 'cancelled') return;
-      await repositories.rounds.update(round.cancel());
+      await repositories.rounds.update(round.cancel(this.clock.now()));
       await this.auditor.record(repositories, 'round.cancelled', {
         actorId: actor.id,
         targetId: roundId,

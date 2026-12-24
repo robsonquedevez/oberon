@@ -100,7 +100,7 @@ describe('Round', () => {
   });
 
   it('cancelada, não pode mais ser editada', () => {
-    expect(() => round().cancel().edit({ title: 'x' }, now, nextId)).toThrow(
+    expect(() => round().cancel(now).edit({ title: 'x' }, now, nextId)).toThrow(
       code('ROUND_CANCELLED'),
     );
   });

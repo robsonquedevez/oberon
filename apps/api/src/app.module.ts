@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthGuard } from './identity/infrastructure/http/auth.guard.js';
+import { ExecutionsModule } from './executions/infrastructure/executions.module.js';
 import { IdentityModule } from './identity/infrastructure/identity.module.js';
 import { RoundsModule } from './rounds/infrastructure/rounds.module.js';
 import type { Config } from './shared/infrastructure/config.js';
@@ -20,6 +21,7 @@ export class AppModule {
         rateLimitModule(config.rateLimits),
         IdentityModule.with(config),
         RoundsModule,
+        ExecutionsModule,
       ],
       controllers: [HealthController],
       providers: [
