@@ -1,0 +1,108 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  type AgendaDto,
+  agendaSchema,
+  createRoundSchema,
+  listRoundsSchema,
+  type RoundDto,
+  type RoundPageDto,
+  updateRoundSchema,
+} from '@oberon/contracts';
+import { z } from 'zod';
+import type { User } from '../../../identity/domain/user.js';
+import { Actor } from '../../../identity/infrastructure/http/auth.guard.js';
+import { ZodPipe } from '../../../shared/infrastructure/http/zod-pipe.js';
+import type { Rounds } from '../../application/rounds.js';
+import type { Round } from '../../domain/round.js';
+import { ROUNDS } from '../tokens.js';
+
+const idPipe = new ZodPipe(z.uuid());
+
+@Controller('v1')
+export class RoundsController {
+  constructor(@Inject(ROUNDS) private readonly rounds: Rounds) {}
+
+  @Post('rounds')
+  async create(
+    @Actor() actor: User,
+    @Body(new ZodPipe(createRoundSchema)) body: z.output<typeof createRoundSchema>,
+  ): Promise<RoundDto> {
+    return presentRound(await this.rounds.create.execute(actor, body));
+  }
+
+  @Get('rounds')
+  async list(
+    @Actor() actor: User,
+    @Query(new ZodPipe(listRoundsSchema)) query: z.output<typeof listRoundsSchema>,
+  ): Promise<RoundPageDto> {
+    const page = await this.rounds.list.execute(actor, {
+      guardId: query.guardId ?? null,
+      status: query.status,
+      limit: query.limit,
+      cursor: query.cursor ?? null,
+    });
+    return { rounds: page.rounds.map(presentRound), nextCursor: page.nextCursor };
+  }
+
+  @Get('rounds/:id')
+  async get(@Actor() actor: User, @Param('id', idPipe) id: string): Promise<RoundDto> {
+    return presentRound(await this.rounds.get.execute(actor, id));
+  }
+
+  @Patch('rounds/:id')
+  async update(
+    @Actor() actor: User,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodPipe(updateRoundSchema)) body: z.output<typeof updateRoundSchema>,
+  ): Promise<RoundDto> {
+    return presentRound(await this.rounds.update.execute(actor, id, body));
+  }
+
+  @Delete('rounds/:id')
+  @HttpCode(204)
+  async cancel(@Actor() actor: User, @Param('id', idPipe) id: string): Promise<void> {
+    await this.rounds.cancel.execute(actor, id);
+  }
+
+  @Get('agenda')
+  async agenda(
+    @Actor() actor: User,
+    @Query(new ZodPipe(agendaSchema)) query: z.output<typeof agendaSchema>,
+  ): Promise<AgendaDto> {
+    const items = await this.rounds.agenda.execute(actor, {
+      date: query.date ?? null,
+      guardId: query.guardId ?? null,
+    });
+    return {
+      items: items.map(({ round, occurrence }) => ({
+        date: occurrence.date,
+        startsAt: occurrence.startsAt.toISOString(),
+        endsAt: occurrence.endsAt.toISOString(),
+        round: presentRound(round),
+      })),
+    };
+  }
+}
+
+function presentRound(round: Round): RoundDto {
+  return {
+    id: round.id,
+    title: round.title,
+    guardId: round.guardId,
+    status: round.status,
+    checkpoints: round.checkpoints.map((c) => ({ ...c })),
+    schedule: { ...round.schedule.props, weekdays: [...round.schedule.props.weekdays] },
+    createdAt: round.createdAt.toISOString(),
+  };
+}

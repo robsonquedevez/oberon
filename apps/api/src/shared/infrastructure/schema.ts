@@ -1,8 +1,11 @@
 import {
+  date,
   foreignKey,
   index,
+  jsonb,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   unique,
@@ -84,6 +87,46 @@ export const sessions = pgTable(
     index('sessions_family_idx').on(t.familyId),
   ],
 );
+
+export const roundStatus = pgEnum('round_status', ['active', 'cancelled']);
+
+export const rounds = pgTable(
+  'rounds',
+  {
+    id: uuid().primaryKey(),
+    companyId: uuid('company_id').notNull(),
+    guardId: uuid('guard_id').notNull(),
+    title: text().notNull(),
+    /** Lista ordenada, sempre lida e gravada junto com a ronda. */
+    checkpoints: jsonb().$type<StoredCheckpoint[]>().notNull(),
+    startsOn: date('starts_on').notNull(),
+    /** Última data possível. Nas rondas únicas é a própria data de início. */
+    endsOn: date('ends_on'),
+    startTime: text('start_time').notNull(),
+    endTime: text('end_time').notNull(),
+    weekdays: smallint().array().notNull(),
+    timeZone: text('time_zone').notNull(),
+    status: roundStatus().notNull(),
+    createdAt: instant('created_at').notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'rounds_guard_fk',
+      columns: [t.companyId, t.guardId],
+      foreignColumns: [users.companyId, users.id],
+    }),
+    index('rounds_company_id_idx').on(t.companyId, t.id),
+    index('rounds_guard_ends_on_idx').on(t.companyId, t.guardId, t.endsOn),
+  ],
+);
+
+interface StoredCheckpoint {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+}
 
 export const auditEntries = pgTable(
   'audit_entries',

@@ -14,7 +14,7 @@ O Oberon está sendo reescrito. O código novo fica em `apps/` e `packages/`. As
 
 | Pasta                | Conteúdo                                                        |
 | -------------------- | --------------------------------------------------------------- |
-| `apps/api`           | API em NestJS e PostgreSQL. Pronto: empresas, login e usuários  |
+| `apps/api`           | API em NestJS e PostgreSQL. Pronto: empresas, login, usuários e planejamento de rondas  |
 | `packages/contracts` | Formatos de entrada e saída, para API, web e mobile             |
 
 Em cada módulo da API, `domain` tem as regras, `application` tem os casos de uso e `infrastructure` tem banco, HTTP e e-mail. As dependências apontam sempre para `domain`, e o lint verifica isso.

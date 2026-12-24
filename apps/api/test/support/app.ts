@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import pg from 'pg';
-import { inject } from 'vitest';
+import { expect, inject, vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { RecordingNotifier } from '../../src/identity/application/testing/in-memory.js';
 import { NOTIFIER } from '../../src/identity/infrastructure/identity.module.js';
@@ -96,6 +96,27 @@ export async function startApp(overrides: Partial<Config> = {}) {
     return activate(email);
   }
 
+  /** Trava a tabela até haver `waiting` pedidos parados no banco, para forçar a disputa entre eles. */
+  async function whileLocked<T>(table: 'users', waiting: number, work: () => Promise<T>) {
+    const holder = await owner.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query(`SELECT id FROM ${table} FOR UPDATE`);
+      const result = work();
+      await vi.waitFor(async () => {
+        const { rows } = await owner.query(
+          `SELECT count(*)::int AS waiting FROM pg_stat_activity
+           WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        expect(rows[0].waiting).toBe(waiting);
+      }, 5_000);
+      await holder.query('COMMIT');
+      return await result;
+    } finally {
+      holder.release(true);
+    }
+  }
+
   return {
     app,
     owner,
@@ -105,8 +126,11 @@ export async function startApp(overrides: Partial<Config> = {}) {
     activate,
     company,
     guard,
+    whileLocked,
     reset: () =>
-      owner.query('TRUNCATE companies, users, user_tokens, sessions, audit_entries CASCADE'),
+      owner.query(
+        'TRUNCATE companies, users, user_tokens, sessions, rounds, audit_entries CASCADE',
+      ),
     close: async () => {
       await app.close();
       await owner.end();

@@ -29,13 +29,21 @@ describe('isolamento por empresa no banco', () => {
   }
 
   async function twoCompanies() {
-    await t.company('alfa');
-    await t.company('beta');
+    for (const name of ['alfa', 'beta'] as const) {
+      const guard = await t.guard(await t.company(name), `vigia@${name}.com`);
+      await t.owner.query(
+        `INSERT INTO rounds (id, company_id, guard_id, title, checkpoints, starts_on, ends_on,
+           start_time, end_time, weekdays, time_zone, status, created_at)
+         SELECT gen_random_uuid(), company_id, id, 'r', '[]', '2030-01-01', NULL,
+           '08:00', '09:00', '{1}', 'UTC', 'active', now() FROM users WHERE id = $1`,
+        [guard.id],
+      );
+    }
     const { rows } = await t.owner.query('SELECT id, name FROM companies ORDER BY name');
     return { alfa: rows[0].id as string, beta: rows[1].id as string };
   }
 
-  it.each(['companies', 'users', 'user_tokens', 'sessions', 'audit_entries'])(
+  it.each(['companies', 'users', 'user_tokens', 'sessions', 'rounds', 'audit_entries'])(
     'sem empresa definida, %s parece vazia; com empresa, mostra só a dela',
     async (table) => {
       const { alfa } = await twoCompanies();

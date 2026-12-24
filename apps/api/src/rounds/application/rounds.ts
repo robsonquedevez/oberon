@@ -1,0 +1,19 @@
+import { Auditor } from '../../shared/application/auditor.js';
+import type { Clock, IdGenerator } from '../../shared/application/ports.js';
+import { CancelRound, CreateRound, UpdateRound } from './manage-rounds.js';
+import type { RoundAuditAction, RoundStore } from './ports.js';
+import { DayAgenda, GetRound, ListRounds } from './query-rounds.js';
+
+export function createRounds(d: { store: RoundStore; clock: Clock; ids: IdGenerator }) {
+  const auditor = new Auditor<RoundAuditAction>(d.ids, d.clock);
+  return {
+    create: new CreateRound(d.store, auditor, d.ids, d.clock),
+    update: new UpdateRound(d.store, auditor, d.ids, d.clock),
+    cancel: new CancelRound(d.store, auditor),
+    get: new GetRound(d.store),
+    list: new ListRounds(d.store),
+    agenda: new DayAgenda(d.store, d.clock),
+  };
+}
+
+export type Rounds = ReturnType<typeof createRounds>;

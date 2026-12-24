@@ -22,6 +22,20 @@
       "when": 1798123130944,
       "tag": "0002_supervisor_role",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798123332270,
+      "tag": "0003_rounds",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798123332840,
+      "tag": "0004_rounds_isolation",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PASSWORD, startApp, type TestApp, WEB_ORIGIN } from './support/app.js';
 
 let t: TestApp;
@@ -176,25 +176,13 @@ describe('concorrência', () => {
     });
     const bia = await t.activate('bia@alfa.com');
 
-    // Segura os dois usuários até os dois pedidos estarem parados no banco, para forçar a disputa.
-    const holder = await t.owner.connect();
-    await holder.query('BEGIN');
-    await holder.query('SELECT id FROM users FOR UPDATE');
-    const removals = Promise.all([
-      t.request('DELETE', `/v1/users/${bia.id}`, { token: ana.token }),
-      t.request('DELETE', `/v1/users/${ana.id}`, { token: bia.token }),
-    ]);
-    await vi.waitFor(async () => {
-      const { rows } = await t.owner.query(
-        `SELECT count(*)::int AS waiting FROM pg_stat_activity
-         WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-      );
-      expect(rows[0].waiting).toBe(2);
-    }, 5_000);
-    await holder.query('COMMIT');
-    holder.release();
-
-    expect((await removals).map((r) => r.status).sort()).toEqual([204, 409]);
+    const removals = await t.whileLocked('users', 2, () =>
+      Promise.all([
+        t.request('DELETE', `/v1/users/${bia.id}`, { token: ana.token }),
+        t.request('DELETE', `/v1/users/${ana.id}`, { token: bia.token }),
+      ]),
+    );
+    expect(removals.map((r) => r.status).sort()).toEqual([204, 409]);
     const { rows } = await t.owner.query(
       `SELECT count(*)::int AS total FROM users WHERE role = 'admin' AND status = 'active'`,
     );

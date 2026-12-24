@@ -12,8 +12,9 @@ export const Sensitive = () => SetMetadata(SENSITIVE, true);
 
 export function rateLimitModule(enabled: boolean) {
   const reflector = new Reflector();
+  // O skipIf de cada limite substitui o geral, por isso a chave `enabled` entra aqui também.
   const isSensitive = (context: ExecutionContext) =>
-    reflector.get<boolean | undefined>(SENSITIVE, context.getHandler()) === true;
+    enabled && reflector.get<boolean | undefined>(SENSITIVE, context.getHandler()) === true;
 
   return ThrottlerModule.forRoot({
     skipIf: () => !enabled,

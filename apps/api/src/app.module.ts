@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthGuard } from './identity/infrastructure/http/auth.guard.js';
 import { IdentityModule } from './identity/infrastructure/identity.module.js';
+import { RoundsModule } from './rounds/infrastructure/rounds.module.js';
 import type { Config } from './shared/infrastructure/config.js';
 import { DatabaseModule } from './shared/infrastructure/database.module.js';
 import { ErrorFilter } from './shared/infrastructure/http/error-filter.js';
@@ -18,6 +19,7 @@ export class AppModule {
         DatabaseModule.with(config.databaseUrl),
         rateLimitModule(config.rateLimits),
         IdentityModule.with(config),
+        RoundsModule,
       ],
       controllers: [HealthController],
       providers: [
