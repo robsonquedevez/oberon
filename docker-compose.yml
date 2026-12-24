@@ -1,0 +1,22 @@
+# Serviços de desenvolvimento, acessíveis só nesta máquina.
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: oberon
+    ports: ['127.0.0.1:5432:5432']
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./docker/create-api-user.sql:/docker-entrypoint-initdb.d/20-create-api-user.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d oberon']
+      interval: 2s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+
+volumes:
+  database:

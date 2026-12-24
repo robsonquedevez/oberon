@@ -1,0 +1,112 @@
+import type { AgendaDto } from '@oberon/contracts';
+import {
+  addDays,
+  type AgendaRow,
+  agendaRows,
+  allExecutions,
+  type ApiClient,
+  formatTime,
+  localToday,
+  withQuery,
+} from '@oberon/client';
+import { Box, Link, Paper, Stack, Typography } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
+import { Link as RouterLink } from 'react-router';
+import { useApi, useUser } from '../../auth/session-context.js';
+import { Empty, Page, QueryView } from '../../components/page.js';
+import { StatusChip } from '../../components/status-chip.js';
+import { useUserName } from '../users/use-users.js';
+
+const REFRESH = 30_000;
+
+export function AgendaPage() {
+  const api = useApi();
+  const user = useUser();
+  const nameOf = useUserName();
+  const agenda = useQuery({
+    queryKey: ['agenda'],
+    queryFn: () => loadToday(api),
+    refetchInterval: REFRESH,
+  });
+  return (
+    <Page title="Hoje">
+      <QueryView query={agenda}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <Empty>Nenhuma ronda para hoje.</Empty>
+          ) : (
+            <Paper>
+              {rows.map((row) => (
+                <Row
+                  key={`${row.item.round.id} ${row.item.date}`}
+                  row={row}
+                  guardName={user.role === 'guard' ? '' : nameOf(row.item.round.guardId)}
+                />
+              ))}
+            </Paper>
+          )
+        }
+      </QueryView>
+    </Page>
+  );
+}
+
+/** A agenda do dia já traz a ronda que começou ontem e atravessa a meia-noite. */
+async function loadToday(api: ApiClient): Promise<AgendaRow[]> {
+  const today = localToday();
+  const [{ items }, executions] = await Promise.all([
+    api.get<AgendaDto>(withQuery('/v1/agenda', { date: today })),
+    allExecutions(api, { from: addDays(today, -1), to: today }),
+  ]);
+  return agendaRows(items, executions, new Date());
+}
+
+function Row({
+  row: { item, execution, status },
+  guardName,
+}: {
+  row: AgendaRow;
+  guardName: string;
+}) {
+  const { round } = item;
+  const time = (instant: string) => formatTime(instant, round.schedule.timeZone);
+  return (
+    <Stack
+      direction="row"
+      sx={{
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 2,
+        p: 2,
+        '& + &': { borderTop: 1, borderColor: 'divider' },
+      }}
+    >
+      <Box sx={{ width: 64, fontVariantNumeric: 'tabular-nums' }}>
+        <Typography sx={{ fontWeight: 500 }}>{time(item.startsAt)}</Typography>
+        <Typography variant="body2" color="textSecondary">
+          {time(item.endsAt)}
+        </Typography>
+      </Box>
+      <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
+        {execution ? (
+          <Link component={RouterLink} to={`/execucoes/${execution.id}`} sx={{ fontWeight: 500 }}>
+            {round.title}
+          </Link>
+        ) : (
+          <Typography sx={{ fontWeight: 500 }}>{round.title}</Typography>
+        )}
+        <Typography variant="body2" color="textSecondary">
+          {[
+            guardName,
+            execution
+              ? `${execution.visitedCount} de ${round.checkpoints.length} pontos visitados`
+              : `${round.checkpoints.length} ${round.checkpoints.length === 1 ? 'ponto' : 'pontos'}`,
+          ]
+            .filter(Boolean)
+            .join(', ')}
+        </Typography>
+      </Box>
+      <StatusChip status={status} />
+    </Stack>
+  );
+}

@@ -21,3 +21,15 @@ oberon-app.pem
 */.DS_Store
 
 
+
+# Projeto novo (apps/ e packages/)
+node_modules/
+apps/*/dist/
+packages/*/dist/
+apps/mobile/.expo/
+apps/mobile/expo-env.d.ts
+.env
+
+# Testes no navegador
+test-results/
+playwright-report/
