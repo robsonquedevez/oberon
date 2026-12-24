@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceInMeters } from './geo.js';
+import { confirmsPresence, distanceInMeters } from './index.js';
 
 describe('distanceInMeters', () => {
   const gate = { latitude: -22.76, longitude: -47.7 };
@@ -27,5 +27,18 @@ describe('distanceInMeters', () => {
       { latitude: 0, longitude: -179.9999 },
     );
     expect(d).toBeLessThan(25);
+  });
+});
+
+describe('confirmsPresence', () => {
+  const checkpoint = { latitude: -22.76, longitude: -47.7, radiusMeters: 30 };
+  const reading = { latitude: -22.76, longitude: -47.7, accuracyMeters: 8, mocked: false };
+
+  it('exige estar no raio, com uma leitura precisa e verdadeira', () => {
+    expect(confirmsPresence(reading, checkpoint)).toBe(true);
+    expect(confirmsPresence({ ...reading, latitude: -22.7603 }, checkpoint)).toBe(false);
+    expect(confirmsPresence({ ...reading, accuracyMeters: 50 }, checkpoint)).toBe(true);
+    expect(confirmsPresence({ ...reading, accuracyMeters: 51 }, checkpoint)).toBe(false);
+    expect(confirmsPresence({ ...reading, mocked: true }, checkpoint)).toBe(false);
   });
 });

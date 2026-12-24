@@ -1,7 +1,7 @@
+import { ApiClient, errorMessage } from '@oberon/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiClient } from '../api/client.js';
-import { errorMessage } from '../api/error-message.js';
+import { cookieSession } from './cookie-session.js';
 import { type Session, SessionContext, type SessionState } from './session-context.js';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -21,6 +21,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () =>
       new ApiClient({
         baseUrl: import.meta.env.VITE_API_URL,
+        refreshToken: cookieSession,
         onSignedOut: () => leave(true),
       }),
     [leave],

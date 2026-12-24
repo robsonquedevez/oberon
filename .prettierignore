@@ -1,6 +1,6 @@
-app
-mobile_app
-server
+/app
+/mobile_app
+/server
 **/dist
 **/migrations
 pnpm-lock.yaml

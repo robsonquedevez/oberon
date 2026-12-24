@@ -10,7 +10,7 @@ describe('entrada', () => {
     await app.user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('heading', { name: 'Usuários' })).toBeVisible();
     expect(app.sent('POST /v1/sessions')).toEqual([
-      { email: 'ana@alfa.com', password: 'uma senha boa' },
+      { email: 'ana@alfa.com', password: 'uma senha boa', client: 'web' },
     ]);
   });
 

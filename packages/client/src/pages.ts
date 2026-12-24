@@ -8,7 +8,7 @@ import type {
   UserDto,
   UserPageDto,
 } from '@oberon/contracts';
-import type { ApiClient } from './client.js';
+import type { ApiClient } from './api-client.js';
 
 export function withQuery(path: string, query: object): string {
   const entries = Object.entries(query)

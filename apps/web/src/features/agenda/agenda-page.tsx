@@ -1,15 +1,21 @@
 import type { AgendaDto } from '@oberon/contracts';
+import {
+  addDays,
+  type AgendaRow,
+  agendaRows,
+  allExecutions,
+  type ApiClient,
+  formatTime,
+  localToday,
+  withQuery,
+} from '@oberon/client';
 import { Box, Link, Paper, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router';
-import type { ApiClient } from '../../api/client.js';
-import { allExecutions, withQuery } from '../../api/pages.js';
 import { useApi, useUser } from '../../auth/session-context.js';
 import { Empty, Page, QueryView } from '../../components/page.js';
 import { StatusChip } from '../../components/status-chip.js';
-import { addDays, formatTime, localToday } from '../../lib/format.js';
 import { useUserName } from '../users/use-users.js';
-import { type AgendaRow, agendaRows } from './agenda-status.js';
 
 const REFRESH = 30_000;
 

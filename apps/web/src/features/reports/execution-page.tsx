@@ -1,4 +1,5 @@
 import { type ExecutionDto, TRACK_RETENTION_DAYS, type TrackDto } from '@oberon/contracts';
+import { formatDate, formatDuration, formatTime } from '@oberon/client';
 import { Alert, Box, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { CircleMarker, Polyline, Tooltip } from 'react-leaflet';
@@ -7,7 +8,6 @@ import { useApi } from '../../auth/session-context.js';
 import { type Pin, RoundMap } from '../../components/map.js';
 import { Page, QueryView } from '../../components/page.js';
 import { StatusChip } from '../../components/status-chip.js';
-import { formatDate, formatDuration, formatTime } from '../../lib/format.js';
 import { useUserName } from '../users/use-users.js';
 
 export default function ExecutionPage() {

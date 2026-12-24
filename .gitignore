@@ -26,6 +26,8 @@ oberon-app.pem
 node_modules/
 apps/*/dist/
 packages/*/dist/
+apps/mobile/.expo/
+apps/mobile/expo-env.d.ts
 .env
 
 # Testes no navegador

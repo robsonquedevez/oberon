@@ -1,7 +1,7 @@
 import type { RoundDto } from '@oberon/contracts';
+import { addDays, localToday } from '@oberon/client';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDays, localToday } from '../../lib/format.js';
 import { admin, failure, guard, renderApp } from '../../testing/render-app.js';
 
 // O mapa de verdade é testado no navegador. Aqui, um botão faz o papel do clique nele.

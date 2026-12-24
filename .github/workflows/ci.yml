@@ -39,4 +39,7 @@ jobs:
       - run: pnpm test
       - run: pnpm --filter @oberon/web exec playwright install --with-deps chromium
       - run: pnpm --filter @oberon/web test:e2e
+      - run: pnpm --filter @oberon/mobile test:e2e
+        env:
+          EXPO_NO_TELEMETRY: 1
       - run: pnpm audit --prod --audit-level high

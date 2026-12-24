@@ -1,6 +1,6 @@
 import type { SignInInput, UserDto } from '@oberon/contracts';
+import type { ApiClient } from '@oberon/client';
 import { createContext, useContext } from 'react';
-import type { ApiClient } from '../api/client.js';
 
 export type SessionState =
   | { status: 'loading' }

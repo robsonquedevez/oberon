@@ -7,6 +7,11 @@ const instant = z.iso.datetime({ offset: true }).transform((text) => new Date(te
 /** Quantos pontos o celular pode enviar por vez. */
 export const MAX_TRACK_BATCH = 300;
 
+/** A ronda pode começar um pouco antes do horário previsto. */
+export const EARLY_START_MINUTES = 30;
+/** Se ninguém encerrar a ronda, a coleta de localização para esse tempo depois do fim previsto. */
+export const MAX_OVERTIME_HOURS = 4;
+
 export const startExecutionSchema = z.strictObject({
   roundId: z.uuid(),
   /** Data local da ocorrência, como veio na agenda. */

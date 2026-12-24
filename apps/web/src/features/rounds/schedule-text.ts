@@ -1,5 +1,5 @@
 import type { ScheduleDto } from '@oberon/contracts';
-import { formatDate } from '../../lib/format.js';
+import { formatDate } from '@oberon/client';
 import { TIME_ZONES } from './round-form.js';
 
 export const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];

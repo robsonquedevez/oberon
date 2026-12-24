@@ -1,5 +1,13 @@
 import type { ExecutionDto, RoundReportDto } from '@oberon/contracts';
 import {
+  addDays,
+  formatDate,
+  formatDuration,
+  formatTime,
+  localToday,
+  withQuery,
+} from '@oberon/client';
+import {
   Box,
   Link,
   MenuItem,
@@ -15,11 +23,9 @@ import {
 } from '@mui/material';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useSearchParams } from 'react-router';
-import { withQuery } from '../../api/pages.js';
 import { useApi } from '../../auth/session-context.js';
 import { Empty, ErrorAlert, Page, QueryView } from '../../components/page.js';
 import { StatusChip } from '../../components/status-chip.js';
-import { addDays, formatDate, formatDuration, formatTime, localToday } from '../../lib/format.js';
 import { useRounds } from '../rounds/use-rounds.js';
 
 export function ReportsPage() {

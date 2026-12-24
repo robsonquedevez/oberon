@@ -1,4 +1,5 @@
 import type { RoundDto } from '@oberon/contracts';
+import { localToday } from '@oberon/client';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import {
   Alert,
@@ -23,7 +24,6 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 import { useApi } from '../../auth/session-context.js';
 import { type Position, RoundMap, toPosition } from '../../components/map.js';
 import { ErrorAlert, Page, QueryView } from '../../components/page.js';
-import { localToday } from '../../lib/format.js';
 import { useUsers } from '../users/use-users.js';
 import {
   emptyForm,

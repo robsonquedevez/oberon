@@ -18,6 +18,7 @@
     "@fontsource/saira": "^5.3.1",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
+    "@oberon/client": "workspace:*",
     "@oberon/contracts": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "leaflet": "^1.9.4",

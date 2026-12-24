@@ -1,5 +1,5 @@
+import { allRounds } from '@oberon/client';
 import { useQuery } from '@tanstack/react-query';
-import { allRounds } from '../../api/pages.js';
 import { useApi } from '../../auth/session-context.js';
 
 export function useRounds(status: 'active' | 'cancelled') {

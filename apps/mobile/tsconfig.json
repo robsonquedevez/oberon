@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "customConditions": ["react-native"],
+    "jsx": "react-native",
+    "types": ["node"],
+    "declaration": false,
+    "noEmit": true
+  },
+  "include": ["src", "e2e", "index.ts", "app.config.ts", "vitest.config.mts"]
+}

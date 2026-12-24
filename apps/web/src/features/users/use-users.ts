@@ -1,5 +1,5 @@
+import { allUsers } from '@oberon/client';
 import { useQuery } from '@tanstack/react-query';
-import { allUsers } from '../../api/pages.js';
 import { useApi, useUser } from '../../auth/session-context.js';
 
 /** O vigilante não tem acesso à lista, então ela nem é pedida. */

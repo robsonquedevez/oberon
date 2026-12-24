@@ -1,22 +1,18 @@
+import { EARLY_START_MINUTES, MAX_OVERTIME_HOURS } from '@oberon/contracts';
+import { confirmsPresence, isPosition, type Reading } from '@oberon/geo';
 import type { LocalDate } from '../../rounds/domain/calendar.js';
 import type { Checkpoint, Round } from '../../rounds/domain/round.js';
 import { DomainError } from '../../shared/domain/domain-error.js';
-import { distanceInMeters, isPosition, type Position } from './geo.js';
 
 const MINUTE = 60_000;
-const EARLY_START = 30 * MINUTE;
+const EARLY_START = EARLY_START_MINUTES * MINUTE;
 /** Folga para celulares com o relógio um pouco adiantado. */
 const CLOCK_TOLERANCE = 5 * MINUTE;
 /** Se ninguém encerrar, a coleta de localização para depois desse prazo. */
-const MAX_OVERTIME = 4 * 60 * MINUTE;
-/** Acima disso, a leitura não prova que a pessoa esteve no ponto. */
-const MAX_ACCURACY_METERS = 50;
+const MAX_OVERTIME = MAX_OVERTIME_HOURS * 60 * MINUTE;
 
-export interface TrackPoint extends Position {
+export interface TrackPoint extends Reading {
   recordedAt: Date;
-  accuracyMeters: number;
-  /** O sistema do celular informou que a localização é simulada. */
-  mocked: boolean;
 }
 
 /** `manual`: o vigilante leu o QR code do ponto. */
@@ -73,7 +69,7 @@ export class Execution {
       throw new DomainError(
         'invalid',
         'OUTSIDE_ROUND_TIME',
-        'A ronda só pode começar de 30 minutos antes do início até o fim previsto.',
+        `A ronda só pode começar de ${EARLY_START_MINUTES} minutos antes do início até o fim previsto.`,
       );
     }
 
@@ -169,14 +165,13 @@ export class Execution {
     now: Date,
   ): { execution: Execution; accepted: TrackPoint[] } {
     const accepted = points.filter((p) => this.wasOngoing(p.recordedAt, now) && isPosition(p));
-    const reliable = accepted.filter((p) => !p.mocked && p.accuracyMeters <= MAX_ACCURACY_METERS);
 
     const checkpoints = this.checkpoints.map((checkpoint) => {
       // O GPS prova mais do que a leitura do código, então substitui uma confirmação manual.
       let visitedAt = checkpoint.visitMethod === 'gps' ? checkpoint.visitedAt : null;
-      for (const p of reliable) {
+      for (const p of accepted) {
         const isEarlier = visitedAt === null || p.recordedAt < visitedAt;
-        if (isEarlier && distanceInMeters(p, checkpoint) <= checkpoint.radiusMeters) {
+        if (isEarlier && confirmsPresence(p, checkpoint)) {
           visitedAt = p.recordedAt;
         }
       }

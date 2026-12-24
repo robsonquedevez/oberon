@@ -87,6 +87,9 @@ export interface AgendaDto {
   items: AgendaItemDto[];
 }
 
+/** Todo QR code do Oberon começa assim, para o app recusar na hora um que não seja. */
+export const QR_CODE_PREFIX = 'oberon:';
+
 export interface CheckpointCodeDto {
   checkpointId: string;
   /** Conteúdo do QR code, para mostrar e imprimir como está. */

@@ -22,3 +22,24 @@ export function isPosition({ latitude, longitude }: Position): boolean {
 function radians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
+
+/** Acima disso, a leitura não prova que a pessoa esteve no ponto. */
+const MAX_ACCURACY_METERS = 50;
+
+export interface Reading extends Position {
+  accuracyMeters: number;
+  /** O sistema do celular informou que a localização é simulada. */
+  mocked: boolean;
+}
+
+/** A regra da visita. O celular a usa para mostrar na hora, e a API, para valer. */
+export function confirmsPresence(
+  reading: Reading,
+  checkpoint: Position & { radiusMeters: number },
+): boolean {
+  return (
+    !reading.mocked &&
+    reading.accuracyMeters <= MAX_ACCURACY_METERS &&
+    distanceInMeters(reading, checkpoint) <= checkpoint.radiusMeters
+  );
+}

@@ -1,6 +1,6 @@
 import type { RoundReportDto } from '@oberon/contracts';
+import type { AgendaStatus } from '@oberon/client';
 import { Chip } from '@mui/material';
-import type { AgendaStatus } from '../features/agenda/agenda-status.js';
 
 type Status = AgendaStatus | RoundReportDto['occurrences'][number]['status'];
 

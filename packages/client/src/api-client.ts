@@ -13,23 +13,37 @@ export class ApiError extends Error {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/**
- * Guarda o token de acesso só na memória. O de renovação fica em um cookie que o JavaScript
- * não consegue ler, então um script malicioso não leva a sessão embora.
- */
+/** Onde fica o token de renovação, que é o que diferencia o web do celular. */
+export interface RefreshTokenStore {
+  client: 'web' | 'mobile';
+  /** Null quando quem guarda é o navegador, em um cookie que o JavaScript não lê. */
+  read(): Promise<string | null>;
+  /** Null ao sair. */
+  write(token: string | null): Promise<void>;
+  /** Uma renovação por vez: usar duas vezes o mesmo token encerra a sessão. */
+  exclusively<T>(work: () => Promise<T>): Promise<T>;
+}
+
+/** Guarda o token de acesso só na memória e renova a sessão sem o usuário perceber. */
 export class ApiClient {
   private accessToken: string | null = null;
   private renewal: Promise<UserDto> | null = null;
   private readonly fetch: typeof globalThis.fetch;
   private readonly baseUrl: string;
   private readonly onSignedOut: () => void;
+  private readonly refreshToken: RefreshTokenStore;
+  private readonly timeoutMs: number;
 
   constructor(options: {
     onSignedOut: () => void;
+    refreshToken: RefreshTokenStore;
+    timeoutMs?: number;
     baseUrl?: string | undefined;
     fetch?: typeof globalThis.fetch;
   }) {
     this.onSignedOut = options.onSignedOut;
+    this.refreshToken = options.refreshToken;
+    this.timeoutMs = options.timeoutMs ?? 30_000;
     this.baseUrl = options.baseUrl ?? '';
     this.fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
   }
@@ -39,6 +53,9 @@ export class ApiClient {
   }
   post<T>(path: string, body: unknown): Promise<T> {
     return this.request<T>('POST', path, body);
+  }
+  put<T>(path: string, body: unknown): Promise<T> {
+    return this.request<T>('PUT', path, body);
   }
   patch<T>(path: string, body: unknown): Promise<T> {
     return this.request<T>('PATCH', path, body);
@@ -53,7 +70,12 @@ export class ApiClient {
   }
 
   async signIn(credentials: Pick<SignInInput, 'email' | 'password'>): Promise<UserDto> {
-    return this.accept(await this.send<SessionDto>('POST', '/v1/sessions', credentials));
+    return this.accept(
+      await this.send<SessionDto>('POST', '/v1/sessions', {
+        ...credentials,
+        client: this.refreshToken.client,
+      }),
+    );
   }
 
   /** Retoma a sessão ao abrir o app. Devolve null se não houver nenhuma. */
@@ -67,12 +89,17 @@ export class ApiClient {
   }
 
   async signOut(): Promise<void> {
-    await this.send<void>('DELETE', '/v1/sessions');
-    this.accessToken = null;
+    await this.send<void>('DELETE', '/v1/sessions', await this.refreshBody());
+    await this.forget();
   }
 
   async changePassword(input: { currentPassword: string; newPassword: string }): Promise<void> {
-    this.accept(await this.request<SessionDto>('PUT', '/v1/me/password', input));
+    await this.accept(
+      await this.request<SessionDto>('PUT', '/v1/me/password', {
+        ...input,
+        client: this.refreshToken.client,
+      }),
+    );
   }
 
   private async request<T>(method: Method, path: string, body?: unknown): Promise<T> {
@@ -93,7 +120,7 @@ export class ApiClient {
       await this.renew();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401 && !alreadyRenewing) {
-        this.accessToken = null;
+        await this.forget();
         this.onSignedOut();
       }
       throw error;
@@ -101,30 +128,42 @@ export class ApiClient {
   }
 
   private renew(): Promise<UserDto> {
-    this.renewal ??= this.exclusively(async () =>
-      this.accept(await this.send<SessionDto>('POST', '/v1/sessions/refresh', {})),
-    ).finally(() => (this.renewal = null));
+    this.renewal ??= this.refreshToken
+      .exclusively(async () =>
+        this.accept(
+          await this.send<SessionDto>('POST', '/v1/sessions/refresh', await this.refreshBody()),
+        ),
+      )
+      .finally(() => (this.renewal = null));
     return this.renewal;
   }
 
-  /**
-   * Uma aba por vez. A API encerra a sessão se o mesmo token de renovação for usado duas vezes,
-   * o que duas abas renovando juntas fariam.
-   */
-  private exclusively<T>(work: () => Promise<T>): Promise<T> {
-    return 'locks' in navigator ? navigator.locks.request('oberon-session', work) : work();
+  private async refreshBody(): Promise<{ refreshToken?: string }> {
+    const refreshToken = await this.refreshToken.read();
+    return refreshToken ? { refreshToken } : {};
   }
 
-  private accept(session: SessionDto): UserDto {
+  /** Esquece a sessão neste aparelho, mesmo que o servidor não possa ser avisado. */
+  async forget(): Promise<void> {
+    this.accessToken = null;
+    await this.refreshToken.write(null);
+  }
+
+  private async accept(session: SessionDto): Promise<UserDto> {
+    await this.refreshToken.write(session.refreshToken ?? null);
     this.accessToken = session.accessToken;
     return session.user;
   }
 
   private async send<T>(method: Method, path: string, body?: unknown): Promise<T> {
     let response: Response;
+    let text: string;
+    const timeout = new AbortController();
+    const timer = setTimeout(() => timeout.abort(), this.timeoutMs);
     try {
       response = await this.fetch(this.baseUrl + path, {
         method,
+        signal: timeout.signal,
         credentials: 'include',
         headers: {
           ...(body === undefined ? {} : { 'content-type': 'application/json' }),
@@ -132,11 +171,13 @@ export class ApiClient {
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
+      text = await response.text();
     } catch {
       throw new ApiError(0, 'OFFLINE', 'Sem conexão com o servidor. Verifique sua internet.');
+    } finally {
+      clearTimeout(timer);
     }
 
-    const text = await response.text();
     if (response.ok) return (text ? JSON.parse(text) : undefined) as T;
     throw toError(response.status, text);
   }

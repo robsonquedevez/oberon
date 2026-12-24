@@ -1,8 +1,8 @@
+import { ApiError } from '@oberon/client';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
-import { ApiError } from './api/client.js';
 import { useSession, useUser } from './auth/session-context.js';
 import { SessionProvider } from './auth/session-provider.js';
 import { Layout } from './components/layout.js';
